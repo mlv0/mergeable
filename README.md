@@ -1,1 +1,80 @@
 # mergeable
+
+Task-scoped memory for long Claude Code tasks.
+
+A long task (an investigation, a large feature, a ticket taken all the way to
+a merge request) outlives one conversation. The context fills up, compaction
+keeps what was done but loses why, and a new session starts from nothing.
+Project-wide memory does not fix this: it goes stale as soon as the code
+changes.
+
+This plugin gives each long task its own memory: a `.task/` folder of plain
+files in the checkout, written as the work happens and injected again at every
+session start. You can `/clear` at any time and the next session picks up
+where the last one stopped.
+
+## Install
+
+```
+/plugin install mergeable --marketplace mlv0/mergeable
+```
+
+On Windows the hook needs Git Bash.
+
+## Use
+
+| Command | Who runs it | What it does |
+| - | - | - |
+| `/mergeable:task-start <what the task is>` | you, when a task is too big for one conversation | writes the brief and a plan, then starts the work |
+| `/mergeable:task-checkpoint` | the agent at milestones and before a handoff; you before `/clear` | catches up the notes, rewrites the state, checks a fresh session could continue |
+| `/mergeable:task-close` | the agent when the done criteria look met; you to wrap up | re-runs the done criteria, then writes a summary usable as the merge request description |
+
+`task-start` is the only command you have to remember. After it:
+
+- the agent writes notes as things happen, and runs the other two itself;
+- the session-start hook restores the memory after `/clear`, after compaction
+  and in every new session;
+- a second hook asks each compaction summary to carry whatever has not reached
+  the notes yet.
+
+A task is closed when `.task/SUMMARY.md` exists. The folder stays in place,
+the memory is no longer injected, and deleting `SUMMARY.md` reopens the task.
+The next `task-start` moves a closed folder to `~/.claude/task-archive/`.
+
+## The folder
+
+```
+.task/
+  BRIEF.md    goal, done criteria, constraints. Only you change it.
+  STATE.md    next step, plan, open hypotheses. Rewritten as the task moves.
+  NOTES.md    append-only FINDING / DEADEND / DECISION entries.
+  log/        bulky output that notes point to. Created when needed.
+  SUMMARY.md  written at close. Its presence marks the task as closed.
+```
+
+One task per checkout: the folder's existence is what switches the memory on.
+
+The hook injects the rules, the brief, the state and the headings of the notes.
+The rules themselves live in one place, `hooks/task-inject.sh`.
+
+Only the main session writes the brief, the state and the notes. Subagents are
+pointed at the files they need and report back; the main session records what
+they found.
+
+## Things to know
+
+- **`.task/` is never committed.** `task-start` adds it to `.git/info/exclude`,
+  which all worktrees of the repository share. Nothing in the repository
+  changes.
+- **Removing a worktree deletes its `.task/`.** Git does not count ignored
+  files as changes, so `git worktree remove` gives no warning, and
+  `claude --worktree` removes a clean worktree on exit by itself. An
+  investigation that changes no code is the case to watch: do not use a
+  worktree for it. Closing a task does not move the folder, so copy
+  `SUMMARY.md` out before you remove a worktree.
+- **The injection has a budget.** Claude Code caps hook output at 10,000
+  characters. Keep `BRIEF.md` plus `STATE.md` under 5,000 together; past the
+  cap the hook tells the session to read the files itself and to trim the
+  state.
+- **No git repository is needed.** Outside one, start the session in the
+  folder that holds `.task/`.

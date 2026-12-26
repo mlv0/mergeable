@@ -1,0 +1,12 @@
+{
+  "name": "mlv0",
+  "description": "My Claude Code plugins",
+  "owner": { "name": "mlv0" },
+  "plugins": [
+    {
+      "name": "mergeable",
+      "source": "./",
+      "description": "Task-scoped memory for long tasks: a local .task/ folder holding the brief, the state and the notes, re-injected at every session start."
+    }
+  ]
+}
