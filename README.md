@@ -39,7 +39,7 @@ On Windows the hook needs Git Bash.
 
 A task is closed when `.task/SUMMARY.md` exists. The folder stays in place,
 the memory is no longer injected, and deleting `SUMMARY.md` reopens the task.
-The next `task-start` moves a closed folder to `~/.claude/task-archive/`.
+To start another task in the same checkout, move or delete `.task/` first.
 
 ## The folder
 
@@ -52,14 +52,14 @@ The next `task-start` moves a closed folder to `~/.claude/task-archive/`.
   SUMMARY.md  written at close. Its presence marks the task as closed.
 ```
 
-One task per checkout: the folder's existence is what switches the memory on.
+One task per checkout: `BRIEF.md` is what switches the memory on.
 
 The hook injects the rules, the brief, the state and the headings of the notes.
 The rules themselves live in one place, `hooks/task-inject.sh`.
 
-Only the main session writes the brief, the state and the notes. Subagents are
-pointed at the files they need and report back; the main session records what
-they found.
+Only the session working on the task writes the brief, the state and the
+notes. Subagents are pointed at the files they need and report back; that
+session records what they found.
 
 ## Things to know
 

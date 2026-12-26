@@ -1,33 +1,27 @@
 ---
 name: task-checkpoint
-description: Checkpoint the long task in .task/ - catch up its notes, rewrite its state, test that a fresh session could continue.
-argument-hint: "[note]"
+description: Checkpoint the task in .task/ so a fresh session can continue.
 ---
 
 # Checkpoint the task
 
-Note from whoever asked for this checkpoint, if any: $ARGUMENTS
-
 Make `.task/` sufficient for a fresh session to continue without this
-conversation. A checkpoint only writes memory; the task work resumes after it.
+conversation. A checkpoint only writes memory.
 
 ## 1. Load
 
 Run `bash "${CLAUDE_SKILL_DIR}/../../hooks/task-inject.sh"`. Its first line
 says where the task stands:
 
-- `# Active task memory: <folder>`: that folder is the task's `.task/`, and the
-  rest of the output is the memory rules and the notes already recorded.
-- `# Closed task in this checkout`: stop. The task is closed, and deleting
-  `SUMMARY.md` reopens it.
-- no output: stop. There is no task here, and the user starts one with
-  `/mergeable:task-start`.
+- `# Active task memory: <folder>`: the rules and the recorded notes follow.
+- `# Closed task in this checkout`: stop, the task is closed.
+- no output: stop, there is no task here.
 
 ## 2. Catch up the notes
 
-Go through the whole conversation, the note above included. Every FINDING,
-DEADEND and DECISION in it must have its entry in `NOTES.md`: append the
-missing ones, as the rules describe.
+Go through the whole conversation. Every FINDING, DEADEND and DECISION in it
+must have its entry in `NOTES.md`: append the missing ones, as the rules
+describe.
 
 ## 3. Rewrite the state
 
@@ -41,8 +35,8 @@ Rewrite `STATE.md`, every part of it:
 - **Working set**: the branch, the files in play and the commands, as they
   are now.
 
-`BRIEF.md` stays as it is. If the conversation shows that the goal or the
-scope has shifted, tell the user and ask whether to update it.
+If the goal or the scope has shifted from `BRIEF.md`, ask the user whether to
+update it.
 
 ## 4. Fresh-session test
 

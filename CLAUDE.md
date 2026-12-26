@@ -16,19 +16,23 @@ Every change is judged against these.
 - **State is file existence.** `.task/BRIEF.md` means a task is active,
   `.task/SUMMARY.md` means it is closed. Nothing else records state, so
   nothing can drift out of sync.
+- **The files are the interface.** Whatever is built on top reads `.task/`
+  directly: those two tests, the first line of `STATE.md` for the status,
+  `SUMMARY.md` for the result. The skills are thin verbs over the files.
 - **Memory is local.** `.task/` is ignored through `.git/info/exclude` and
-  stays out of every commit. The user's repository is left untouched.
+  stays out of every commit. The plugin writes inside `.task/` and adds that
+  one line; the rest of the user's machine is left untouched.
 - **Write-through.** Notes are written when the thing happens, because the
   conversation can be compacted at any moment. The checkpoint is a gate that
   catches up and tests; it is not where memory gets written.
 - **One source for the rules.** They live in the heredoc of
   `hooks/task-inject.sh`. Skills run that script to load them.
 - **Triggers live in the injected rules.** They are in context exactly when a
-  task is active. A skill description is loaded in every session, task or not,
-  so it carries what the skill is and leaves the triggers to the rules.
+  task is active. A description is loaded in every session, so it says what
+  the skill is and nothing else.
 - **One command to remember.** `task-start` is manual. Everything the agent
-  can run on its own is idempotent and writes only inside `.task/`; moving or
-  deleting the folder happens only in `task-start`, on the user's call.
+  can run on its own is idempotent. Moving or deleting `.task/` is the user's
+  to do: nothing in the plugin does it.
 - **Git is optional, and it is the boundary.** The git toplevel is the root
   when there is one. Keep it over a walk up the parent directories:
   `claude --worktree` nests worktrees inside the main checkout.
@@ -36,7 +40,7 @@ Every change is judged against these.
 ## Constraints
 
 - Injected hook output is capped at 10,000 characters. `task-inject.sh` stops
-  at 9,500, the rules take about 2,600, and `BRIEF.md` plus `STATE.md` are
+  at 9,500, the rules take about 2,300, and `BRIEF.md` plus `STATE.md` are
   budgeted 5,000. Lengthening the rules means measuring again and updating
   that budget where it is stated.
 - Hooks run under Git Bash on Windows. Scripts use bash and git only.
