@@ -13,15 +13,25 @@
 # exactly what a fresh session will receive. The rules below are the single
 # source of truth for how .task/ is written.
 #
-# task-checkpoint tells the three states apart by the first line of the
-# output: "# Active task memory: <folder>", "# Closed task in this checkout:
-# <folder>", or nothing. Changing a heading means changing that skill too.
+# task-checkpoint and task-precompact.sh tell the three states apart by the
+# first line of the output: "# Active task memory: <folder>", "# Closed task in
+# this checkout: <folder>", or nothing. Changing a heading means changing them.
 
 LIMIT=9500
 
-# Outside git, fall back to the current directory (pwd -W: a Windows path under
-# Git Bash, so the path printed below is one the file tools can open).
-root=$(git rev-parse --show-toplevel 2>/dev/null) || root=$(pwd -W 2>/dev/null || pwd)
+# The root of directory $1: its git toplevel, or the directory itself outside git
+# (pwd -W: a Windows path under Git Bash, so the path printed below is one the
+# file tools can open).
+root_of() {
+  git -C "$1" rev-parse --show-toplevel 2>/dev/null ||
+    (cd "$1" 2>/dev/null && { pwd -W 2>/dev/null || pwd; })
+}
+
+# The session may have moved since it started: a cd into a nested repository, or
+# into a worktree. When there is no task here, look where the session started.
+# Hooks get that directory in CLAUDE_PROJECT_DIR; skills pass it as $1.
+root=$(root_of .)
+[ -f "$root/.task/BRIEF.md" ] || root=$(root_of "${1:-$CLAUDE_PROJECT_DIR}")
 task="$root/.task"
 [ -f "$task/BRIEF.md" ] || exit 0
 

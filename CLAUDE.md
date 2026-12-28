@@ -19,9 +19,9 @@ Every change is judged against these.
 - **The files are the interface.** Whatever is built on top reads `.task/`
   directly: those two tests, the first line of `STATE.md` for the status,
   `SUMMARY.md` for the result. The skills are thin verbs over the files.
-- **Memory is local.** `.task/` is ignored through `.git/info/exclude` and
-  stays out of every commit. The plugin writes inside `.task/` and adds that
-  one line; the rest of the user's machine is left untouched.
+- **Memory is local.** `.task/` ignores itself through `.task/.gitignore` and
+  stays out of every commit. The plugin writes inside `.task/` only; `.git/`
+  and the rest of the user's machine are left untouched.
 - **Write-through.** Notes are written when the thing happens, because the
   conversation can be compacted at any moment. The checkpoint is a gate that
   catches up and tests; it is not where memory gets written.
@@ -35,7 +35,8 @@ Every change is judged against these.
   to do: nothing in the plugin does it.
 - **Git is optional, and it is the boundary.** The git toplevel is the root
   when there is one. Keep it over a walk up the parent directories:
-  `claude --worktree` nests worktrees inside the main checkout.
+  `claude --worktree` nests worktrees inside the main checkout. A session that
+  has moved falls back to the checkout it started in (`CLAUDE_PROJECT_DIR`).
 
 ## Constraints
 
@@ -51,4 +52,5 @@ Every change is judged against these.
 
 - `claude plugin validate .`
 - Run both hook scripts from a scratch repository in each state: no `.task/`,
-  active, closed, and over budget.
+  active, closed, over budget, and active with the current directory moved to
+  another repository.

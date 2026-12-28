@@ -7,10 +7,11 @@
 # notes are written does not lose the reasons. The rules printed by
 # task-inject.sh tell the next session to write those items down first.
 
-root=$(git rev-parse --show-toplevel 2>/dev/null) || root=$(pwd -W 2>/dev/null || pwd)
-task="$root/.task"
-[ -f "$task/BRIEF.md" ] || exit 0
-[ -f "$task/SUMMARY.md" ] && exit 0
+# task-inject.sh finds the task; the first line of its output names the folder.
+memory=$(bash "$(dirname "$0")/task-inject.sh")
+heading=${memory%%$'\n'*}
+task=${heading#"# Active task memory: "}
+[ "$task" != "$heading" ] || exit 0
 
 cat <<EOF
 This session works on a long task whose memory is the folder $task.

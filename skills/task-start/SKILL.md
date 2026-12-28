@@ -3,6 +3,7 @@ name: task-start
 description: Start a long task - create its memory folder (.task/) in this checkout, then begin the work.
 argument-hint: <what the task is>
 disable-model-invocation: true
+allowed-tools: Bash(bash "${CLAUDE_PLUGIN_ROOT}/hooks/task-inject.sh")
 ---
 
 # Start a long task
@@ -40,14 +41,13 @@ task, `{{date}}` is the output of `date +%F`.
 
 ## 4. Keep it out of git
 
-In a git repository, run `git status --porcelain -- .task` from ROOT. If it
-prints anything, append the line `.task/` to the file named by
-`git rev-parse --git-path info/exclude`, and run the status command again. Done
-when it prints nothing.
+Create `ROOT/.task/.gitignore` with the single line `*`: the folder ignores
+itself, that file included. In a git repository, done when
+`git status --porcelain -- .task`, run from ROOT, prints nothing.
 
 ## 5. Load the rules and go
 
-Run `bash "${CLAUDE_SKILL_DIR}/../../hooks/task-inject.sh"` from ROOT. Its
+Run `bash "${CLAUDE_PLUGIN_ROOT}/hooks/task-inject.sh"` from ROOT. Its
 output is what every later session receives at start. Follow its rules from
 now on.
 
