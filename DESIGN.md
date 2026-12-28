@@ -1,0 +1,88 @@
+# Design
+
+This repository is a marketplace of Claude Code plugins. `task` is the core: it gives one long task its own memory. This document says how the plugins are divided, and why.
+
+## Problem
+
+A long task outlives one conversation. Compaction keeps what was done and loses why. A new session starts from nothing. Project-wide memory goes stale when the code changes.
+
+## Principles
+
+- **Simplest mechanism that works.** A new hook, skill, file or field needs an observed failure, not an imagined one.
+- **State is file existence.** `.task/BRIEF.md` means a task is active. `.task/SUMMARY.md` means it is closed. Nothing else records state.
+- **The files are the interface.** Anything built on a task reads and writes `.task/` directly. Skills are thin verbs over the files.
+- **Memory is local.** `.task/` ignores itself and is never committed.
+- **Write-through.** A note is written when the thing happens, because the conversation can be compacted at any moment.
+- **One source for the rules.** The session-start hook prints them. Skills run the same script and follow its output.
+
+## Layers
+
+| Layer | Plugin | Role | Status |
+| - | - | - | - |
+| Core | `task` | The memory of one task: brief, state, notes, summary. | Exists, without the deliverable described below. |
+| Wrappers | `jira`, `bug` | Turn a source into a task, and the task's result into a deliverable. | Planned. |
+| Launcher | `spawn` | Open a new agent session and give it a first message. | Planned. |
+
+Wrappers depend on `task`. The launcher depends on nothing. Names of planned plugins may change.
+
+## Core: one task, one folder
+
+```
+.task/
+  BRIEF.md    The contract: goal, done criteria, constraints, deliverable.
+  STATE.md    Where the task stands: next step, plan, open hypotheses.
+  NOTES.md    Append-only FINDING, DEADEND and DECISION entries.
+  log/        Bulky output that notes point to.
+  SUMMARY.md  The result. Its existence closes the task.
+```
+
+| Skill | What it does |
+| - | - |
+| `start` | Writes the brief and a plan, then begins the work. |
+| `checkpoint` | Makes the folder sufficient for a fresh session to continue. |
+| `close` | Verifies the done criteria, delivers, and writes the summary. |
+
+A hook injects the rules, the brief, the state and the note headings at every session start. One checkout holds one task. Parallel tasks each take a worktree.
+
+The three note kinds belong to the core and apply to every task. They hold what compaction loses: what was verified, what failed, what was chosen and what was rejected.
+
+## Wrappers
+
+```
+source -> intake -> task -> close -> deliverable
+```
+
+A wrapper does not supervise the work. Its instructions live in the conversation and are lost at the first compaction. Only `.task/` is injected again. So a wrapper writes everything it needs into `.task/` at start:
+
+- **Intake.** It turns a source (a ticket, a bug report) into a brief. Each done criterion names its check.
+- **Plan.** Its phases become the plan in `STATE.md`.
+- **Delivery.** It states the deliverable in the brief: what it is, where it goes, how to find an existing one, how to create it.
+
+After that, the work is an ordinary task. A session that has only the files knows what is owed.
+
+**Closed means delivered.** `close` delivers first, then writes `SUMMARY.md` with the link. If the session dies in between, the task is still active and `close` runs again. `close` looks for an existing deliverable before it creates one.
+
+Wrappers chain through their deliverables. The issue filed by `bug` is a valid source for `jira`.
+
+## Extending a task
+
+1. **The brief, today.** The brief is free text and is injected in full. A wrapper writes the source and the deliverable there. This needs no new mechanism.
+2. **`.task/RULES.md`, deferred.** A wrapper writes this file at start, and the hook prints it after the core rules. Skills follow what the hook prints, so these rules behave as if they were part of `task`. Build it when a brief fills with instructions that are not the user's contract.
+
+The note vocabulary is not an extension point. A reproducer is a FINDING whose evidence is a command. A question for the ticket author is an open hypothesis.
+
+## Launcher
+
+`spawn` knows nothing about tasks, and wrappers never call it. The user composes them: spawn a session whose first message is a wrapper command.
+
+The new session is a cold reader. It sees its folder and its first message, and nothing of the conversation that spawned it. The first message must stand alone, or point to a brief written for that reader.
+
+This rule is the same for every backend. Only the last step differs: a desktop app command, a terminal command, or a tool the agent calls.
+
+## Not built, on purpose
+
+- **A framework of sources and deliverables.** Two concrete wrappers come first. Shared parts are extracted afterwards.
+- **A status board.** The files already give it: the list of worktrees, and the first line of each `STATE.md`.
+- **A plugin registry.** Extensions are files in `.task/`.
+- **Several tasks in one checkout.** A worktree per task does this.
+- **Launcher backends that nobody uses.**
