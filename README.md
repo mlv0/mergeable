@@ -63,9 +63,11 @@ session records what they found.
 
 ## Things to know
 
-- **`.task/` is never committed.** `task-start` adds it to `.git/info/exclude`,
-  which all worktrees of the repository share. Nothing in the repository
-  changes.
+- **`.task/` is never committed.** It holds a `.gitignore` that ignores the
+  whole folder. Nothing in the repository changes.
+- **With a worktree, create it first**, then run `task-start` inside it. A
+  session that moves into a worktree in the middle of a task can still read the
+  memory, but Claude Code refuses its writes to the main checkout.
 - **Removing a worktree deletes its `.task/`.** Git does not count ignored
   files as changes, so `git worktree remove` gives no warning, and
   `claude --worktree` removes a clean worktree on exit by itself. An
@@ -76,5 +78,13 @@ session records what they found.
   characters. Keep `BRIEF.md` plus `STATE.md` under 5,000 together; past the
   cap the hook tells the session to read the files itself and to trim the
   state.
+- **Two permission rules stop the prompts.** In the default permission mode,
+  Claude Code asks before each note, and before the agent runs a checkpoint by
+  itself. To allow both, add to `~/.claude/settings.json`:
+
+  ```json
+  { "permissions": { "allow": ["Edit(.task/**)", "Skill(mergeable:task-checkpoint)"] } }
+  ```
+
 - **No git repository is needed.** Outside one, start the session in the
   folder that holds `.task/`.

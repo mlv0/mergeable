@@ -1,6 +1,7 @@
 ---
 name: task-checkpoint
 description: Checkpoint the task in .task/ so a fresh session can continue.
+allowed-tools: Bash(bash "${CLAUDE_PLUGIN_ROOT}/hooks/task-inject.sh" "${CLAUDE_PROJECT_DIR}")
 ---
 
 # Checkpoint the task
@@ -10,8 +11,8 @@ conversation. A checkpoint only writes memory.
 
 ## 1. Load
 
-Run `bash "${CLAUDE_SKILL_DIR}/../../hooks/task-inject.sh"`. Its first line
-says where the task stands:
+Run `bash "${CLAUDE_PLUGIN_ROOT}/hooks/task-inject.sh" "${CLAUDE_PROJECT_DIR}"`.
+Its first line says where the task stands:
 
 - `# Active task memory: <folder>`: the rules and the recorded notes follow.
 - `# Closed task in this checkout`: stop, the task is closed.
