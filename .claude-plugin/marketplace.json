@@ -4,8 +4,8 @@
   "owner": { "name": "mlv0" },
   "plugins": [
     {
-      "name": "mergeable",
-      "source": "./",
+      "name": "task",
+      "source": "./plugins/task",
       "description": "Task-scoped memory for long tasks: a local .task/ folder holding the brief, the state and the notes, re-injected at every session start."
     }
   ]

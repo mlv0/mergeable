@@ -1,8 +1,7 @@
 ---
-name: task-start
-description: Start a long task - create its memory folder (.task/) in this checkout, then begin the work.
+name: start
+description: Start a long task - create its memory folder (.task/) in this checkout, then begin the work. Use only when the user or another skill asks to start one.
 argument-hint: <what the task is>
-disable-model-invocation: true
 allowed-tools: Bash(bash "${CLAUDE_PLUGIN_ROOT}/hooks/task-inject.sh")
 ---
 
@@ -21,7 +20,7 @@ and stop:
 - with `ROOT/.task/SUMMARY.md`, it is closed: the user moves or deletes
   `ROOT/.task/` before starting another;
 - without it, it is active: the user continues it, or ends it with
-  `/mergeable:task-close`.
+  `/task:close`.
 
 ## 2. Brief
 
@@ -53,6 +52,6 @@ now on.
 
 Tell the user, in a few lines: the goal and done criteria as you wrote them
 (they can correct `BRIEF.md` at any time), and to run
-`/mergeable:task-checkpoint` before `/clear`.
+`/task:checkpoint` before `/clear`.
 
 Then carry out the first step of the plan.

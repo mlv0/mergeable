@@ -1,14 +1,17 @@
-# mergeable
+# skills
 
-A Claude Code plugin that gives each long task its own memory: a local `.task/`
-folder, written as the work happens and re-injected at every session start.
-`README.md` is the user-facing description; read it before changing behaviour.
+A marketplace of Claude Code plugins, one folder each in `plugins/`. `task` is
+the core: it gives each long task its own memory, a local `.task/` folder,
+written as the work happens and re-injected at every session start. Other
+plugins build on it. Each plugin's `README.md` is its user-facing description;
+read it before changing behaviour.
 
 Working style: be direct, challenge weak choices, lead with a verdict.
 
 ## Doctrine
 
-Every change is judged against these.
+Every change is judged against these. They are written for `task`, and paths
+below are relative to `plugins/task/`.
 
 - **Simplest mechanism that works.** A new hook, skill, file or field needs a
   failure that was observed, not one that was imagined. Deferred on that basis:
@@ -29,10 +32,13 @@ Every change is judged against these.
   `hooks/task-inject.sh`. Skills run that script to load them.
 - **Triggers live in the injected rules.** They are in context exactly when a
   task is active. A description is loaded in every session, so it says what
-  the skill is and nothing else.
-- **One command to remember.** `task-start` is manual. Everything the agent
-  can run on its own is idempotent. Moving or deleting `.task/` is the user's
-  to do: nothing in the plugin does it.
+  the skill is and nothing else. `start` is the exception: it runs before the
+  rules are there, so its description says when to use it.
+- **One command to remember.** `start` runs when the user asks for it, directly
+  or through a skill that builds on it. `disable-model-invocation` would block
+  those skills, so it stays off. Everything the agent can run on its own is
+  idempotent. Moving or deleting `.task/` is the user's to do: nothing in the
+  plugin does it.
 - **Git is optional, and it is the boundary.** The git toplevel is the root
   when there is one. Keep it over a walk up the parent directories:
   `claude --worktree` nests worktrees inside the main checkout. A session that
@@ -50,7 +56,7 @@ Every change is judged against these.
 
 ## Verify
 
-- `claude plugin validate .`
+- `claude plugin validate .` and `claude plugin validate plugins/<name>`
 - Run both hook scripts from a scratch repository in each state: no `.task/`,
   active, closed, over budget, and active with the current directory moved to
   another repository.

@@ -1,5 +1,5 @@
 ---
-name: task-close
+name: close
 description: Close the task in .task/ - verify the done criteria, write the summary.
 ---
 
@@ -7,7 +7,7 @@ description: Close the task in .task/ - verify the done criteria, write the summ
 
 ## 1. Catch up the memory
 
-Run the `mergeable:task-checkpoint` skill, without its report. When it stops
+Run the `task:checkpoint` skill, without its report. When it stops
 at its first step, stop here too: there is no open task to close.
 
 ## 2. Verify the done criteria

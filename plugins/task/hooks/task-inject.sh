@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SessionStart hook of the mergeable plugin.
+# SessionStart hook of the task plugin.
 #
 # When the current checkout has an active task (.task/BRIEF.md), print the
 # memory rules, the brief, the state and an index of the notes. Claude Code
@@ -13,7 +13,7 @@
 # exactly what a fresh session will receive. The rules below are the single
 # source of truth for how .task/ is written.
 #
-# task-checkpoint and task-precompact.sh tell the three states apart by the
+# The checkpoint skill and task-precompact.sh tell the three states apart by the
 # first line of the output: "# Active task memory: <folder>", "# Closed task in
 # this checkout: <folder>", or nothing. Changing a heading means changing them.
 
@@ -77,11 +77,11 @@ The conversation can be compacted or cleared at any moment, and only what is in
   evidence, and puts bulky output in \`.task/log/\`.
 - Right after a compaction, first append to NOTES.md whatever the summary lists
   as not yet recorded.
-- Run the \`mergeable:task-checkpoint\` skill at a milestone, before handing the
+- Run the \`task:checkpoint\` skill at a milestone, before handing the
   task to another agent, before ending a long stretch of work and when the user
   is about to clear the context.
 - When every done criterion looks met, or the user says to wrap up, run the
-  \`mergeable:task-close\` skill. Call the task done only then.
+  \`task:close\` skill. Call the task done only then.
 EOF
 )
 

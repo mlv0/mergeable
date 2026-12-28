@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PreCompact hook of the mergeable plugin.
+# PreCompact hook of the task plugin.
 #
 # Claude Code uses a PreCompact hook's stdout as instructions for the
 # compaction summary. When a task is active, ask the summary to carry what has

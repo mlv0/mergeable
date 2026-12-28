@@ -1,5 +1,5 @@
 ---
-name: task-checkpoint
+name: checkpoint
 description: Checkpoint the task in .task/ so a fresh session can continue.
 allowed-tools: Bash(bash "${CLAUDE_PLUGIN_ROOT}/hooks/task-inject.sh" "${CLAUDE_PROJECT_DIR}")
 ---
