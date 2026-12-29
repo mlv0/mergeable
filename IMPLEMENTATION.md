@@ -18,35 +18,37 @@ Paths are relative to the repository root.
 
 These come from `CLAUDE.md` and apply to every step.
 
-- A new hook, skill, file or field needs an observed failure. This plan adds one brief section, one step in `close`, three plugins and one test script. Add nothing else without a failure to point at.
-- Plugins write inside `.task/` only. Nothing in a plugin moves or deletes `.task/`.
+- A new hook, skill, file or field needs an observed failure. This plan adds one brief section, delivery and its question in `close`, three plugins and one test script. Add nothing else without a failure to point at.
+- `task` writes inside `.task/` only, apart from the delivery a brief names, which `close` runs after the user's yes. Nothing in a plugin moves or deletes `.task/`.
 - Hook scripts use bash and git only, and run under Git Bash on Windows.
 - Injected hook output is capped at 10,000 characters. `task-inject.sh` stops at 9,500. The rules take 2,241 characters. `BRIEF.md` plus `STATE.md` are budgeted 5,000. A change to the rules means measuring again and updating the budget in `CLAUDE.md` and `plugins/task/README.md`.
 - Skill text follows `/mattpocock-skills:writing-for-agents`: each step states the target behaviour and ends on a checkable completion criterion.
 - A skill description says what the skill is. It says when to use it only for skills that run before the task rules are injected: `start` and the wrappers.
 - Skill files in this repository are hard-wrapped at about 78 columns. The drafts below are wrapped the same way. `DESIGN.md` and this file are not wrapped.
 - Commit messages are one imperative sentence, as in `git log`.
-- One branch and one merge request per step.
+- One branch and one merge request per step. Steps 2 and 3 went into one merge request, at the maintainer's request.
 
 ## Current state
 
-Only `plugins/task` exists.
+`plugins/task` (0.2.0) and `plugins/jira` (0.1.0) exist. Steps 2 and 3 below are built. Step 1 is not: the hooks were checked by hand, as the Verify section of `CLAUDE.md` says.
 
 | File | What it holds |
 | - | - |
 | `plugins/task/hooks/task-inject.sh` | SessionStart hook. Prints the rules, the brief, the state and the note index. The rules live in its heredoc. |
 | `plugins/task/hooks/task-precompact.sh` | PreCompact hook. Asks the compaction summary to carry what has not reached the notes. |
 | `plugins/task/hooks/hooks.json` | Registers both hooks. |
-| `plugins/task/skills/start/SKILL.md` | Creates `.task/` from the templates, then begins the work. |
-| `plugins/task/skills/start/templates/` | `BRIEF.md`, `STATE.md`, `NOTES.md`. |
+| `plugins/task/skills/start/SKILL.md` | Creates `.task/` from the templates, then begins the work. Takes a prepared brief, plan, notes and log as they are. |
+| `plugins/task/skills/start/templates/` | `BRIEF.md` (with the optional Deliverable section), `STATE.md`, `NOTES.md`. |
 | `plugins/task/skills/checkpoint/SKILL.md` | Catches up the notes, rewrites the state, runs the fresh-session test. |
-| `plugins/task/skills/close/SKILL.md` | Verifies the done criteria, writes `SUMMARY.md`. |
+| `plugins/task/skills/close/SKILL.md` | Verifies the done criteria, shows the delivery and waits for the user's yes, delivers, writes `SUMMARY.md`. |
+| `plugins/jira/skills/ticket/SKILL.md` | The intake of a Jira ticket: analysis, questions and plan validation when needed, branch, delivery commands, then `task:start`. |
 
-Three things in the current code matter for this plan:
+Four things in the current code matter for the rest of this plan:
 
 - The first line of `task-inject.sh`'s output is the state: `# Active task memory: <folder>`, `# Closed task in this checkout: <folder>`, or nothing. `checkpoint` and `task-precompact.sh` parse it.
 - `task-inject.sh` finds the task at the git toplevel of the current directory. When there is none there, it looks at `$1`, then at `CLAUDE_PROJECT_DIR`.
-- `close` writes `SUMMARY.md` as soon as the criteria are met. It knows nothing about a deliverable.
+- `close` reads the delivery from the `## Deliverable` section of `BRIEF.md` and from nothing else. A wrapper's job is to write that section.
+- `close` drafts the deliverable's text in `.task/log/summary-draft.md`. A wrapper's commands name that path.
 
 ## Target layout
 
@@ -54,7 +56,7 @@ Three things in the current code matter for this plan:
 .claude-plugin/marketplace.json     one entry per plugin
 plugins/
   task/                             exists
-  jira/
+  jira/                             exists
     .claude-plugin/plugin.json
     skills/ticket/SKILL.md
     README.md
@@ -78,14 +80,14 @@ A wrapper's `plugin.json`:
 ```json
 {
   "name": "jira",
-  "description": "Take a Jira ticket to a merge request, as a task with its own memory.",
+  "description": "Take a Jira ticket to a merge request, as a task with its own memory: ...",
   "version": "0.1.0",
   "author": { "name": "mlv0" },
-  "dependencies": ["task"]
+  "dependencies": [{ "name": "task", "version": ">=0.2.0" }]
 }
 ```
 
-`spawn` has the same shape without `dependencies`. Each new plugin also gets an entry in `.claude-plugin/marketplace.json` (`name`, `source: "./plugins/<name>"`, `description`) and a row in the root `README.md`.
+A wrapper names the version of `task` whose `close` delivers: 0.2.0 or later. `spawn` has the same shape without `dependencies`. Each new plugin also gets an entry in `.claude-plugin/marketplace.json` (`name`, `source: "./plugins/<name>"`, `description`) and a row in the root `README.md`.
 
 ## Facts
 
@@ -106,24 +108,27 @@ Checked on 2026-12-29 against Claude Code 2.1.358, its documentation, and the to
 | `hc run` takes `--name` (1 to 32 of `a-z 0-9 - _`), `--cwd`, `--bg`, then the program and its arguments. | `hc run --help` |
 | A terminal started by herdr has `HC_TERMINAL_ID` set. A T3 Code session has `T3CODE_THREAD_ID` set. | the local `tab` skill, session environment |
 | T3 Code opens a thread through the MCP tool `t3_thread_launch`: `title` (required), `message`, `modelSelection {instanceId, model}`, `workspaceStrategy {type, baseRef, branch, startFromOrigin}` with `type` one of `root`, `worktree`, `existing_worktree`. Project and model are inherited when left out. | tool schema |
+| A skill of one plugin can run a skill of another through the Skill tool (V1). | a throwaway plugin whose skill body says to run `task:start`: `.task/BRIEF.md` was created |
+| `allowed-tools: Skill(task:start)` in a skill's frontmatter removes the permission prompt for that call in the turn that loaded the skill. After a reply from the user, the call is prompted again (V4). A rule `Skill(task:start)` in the settings allows it for good, arguments included. | a throwaway skill run in the default permission mode, with and without the line, in one turn and across two; then across two turns with and without the settings rule |
+| A version range in `dependencies` is enforced for installed plugins: with `task` 0.2.0 installed, a wrapper that asks for `>=9.0.0` fails to load and says why. It is not enforced with `--plugin-dir`. No git tag is needed inside one marketplace. | `claude plugin marketplace add` and `claude plugin install` in a throwaway configuration folder |
+| In the default permission mode, `task:start` is prompted for reading its templates in the plugin folder and for writing `.task/`. | the V4 runs. Not fixed: it predates this plan. |
+| `--description "$(cat file)"` passes a file's text to a CLI without the shell evaluating it again. A title in single quotes, with `'\''` for an apostrophe, reaches the CLI unchanged whatever it holds. | a ticket whose summary held `` `$(touch /tmp/...)` ``, a quote and two apostrophes: the merge request got the title as written, and the file was not created |
 | `glab`, `gh` and Python 3.13 are installed. `jq` is not. No Jira CLI is installed. A GitLab MCP server is configured, with tools to list and save merge requests and work items. | `command -v`, session tools |
 
 ## Verify first
 
-These are not documented. Run each check in a scratch repository, with the plugins loaded through `claude --plugin-dir <repository>/plugins`.
+These are not documented. Run each check in a scratch repository, with the plugins loaded through `claude --plugin-dir <repository>/plugins`. V1 and V4 have been run: their answers are in the Facts table.
 
 | ID | Question | Check | If it fails |
 | - | - | - | - |
-| V1 | Can the model, while following one plugin's skill, call another plugin's skill through the Skill tool? `CLAUDE.md` already assumes it can. | Write a throwaway plugin with one skill whose body is "Run the `task:start` skill with: write hello.txt." Invoke it. Pass: `.task/BRIEF.md` exists. | Every wrapper is blocked. Stop and redesign the handover before writing one. |
 | V2 | Is a slash command, given as the first message of an interactive session, run as a skill? | Once per backend: `claude "/task:start x"`, the `task` of `herdr-app do tab.new`, the arguments of `hc run`, the `message` of `t3_thread_launch`. Pass: `.task/BRIEF.md` exists. | For that backend, `spawn` rewrites a leading `/plugin:skill args` into "Run the skill plugin:skill with the arguments: args." |
 | V3 | Does `claude --name <n> --worktree <n>` keep a clean worktree on exit? The docs say only that an unnamed session removes it. | Start one, exit without changes, run `git worktree list`. | Write the answer in `plugins/spawn/README.md` either way. |
-| V4 | Does `allowed-tools: Skill(task:start)` in a wrapper's frontmatter remove the permission prompt for that call? | Run a wrapper in the default permission mode with and without the line. | Leave the line out and document the permission rule in the wrapper's README, as `plugins/task/README.md` does for `checkpoint`. |
 | V5 | Do `hc run --bg ... -- claude ... "<task>"` and `claude --bg ... "<task>"` start a session that receives the task? | Run each with a task that writes a marker file. | Adjust the argument order in `open.py`. |
 
 ## Order of work
 
-1. **Hook tests.** The core must be testable before anything is built on it.
-2. **Deliverable in the core**, then **`jira:ticket`**, built and tried in one session without a launcher. It is the wrapper that stresses the core most. Run V1 before this step.
+1. **Hook tests.** Not built yet. Steps 2 and 3 left the hooks untouched, so they did not wait for it. Build it before the next change to a hook.
+2. **Deliverable in the core**, then **`jira:ticket`**. Built.
 3. **`spawn:new`.** Run V2, V3 and V5 before this step.
 4. **`bug:investigate`.**
 5. **Extraction.** Move what the two wrappers share into one place, if they share anything. Not before both exist.
@@ -133,7 +138,7 @@ Every step ends with these commands passing:
 ```sh
 claude plugin validate .
 claude plugin validate plugins/<each plugin touched>
-bash tests/task-hooks.sh
+bash tests/task-hooks.sh    # once step 1 exists
 ```
 
 ## Step 1. Hook tests
@@ -211,249 +216,120 @@ This script reads `CLAUDE_PROJECT_DIR` only, so run it from the task's repositor
 
 ## Step 2. Deliverable in the core
 
-**Decided.** This is the only change the wrappers need in `task`. It adds one optional section to the brief and delivery to `close`. The injected rules do not change, so the budget does not change.
+**Built**, in `task` 0.2.0. The text is in `plugins/task/skills/close/SKILL.md`, `plugins/task/skills/start/SKILL.md` and `plugins/task/skills/start/templates/BRIEF.md`. The injected rules did not change, so the budget did not change. This section keeps what those files do not say: why they read as they do.
 
-Two rules hold everywhere:
+Three rules hold everywhere:
 
 - **Closed means delivered.** `close` delivers first, then writes `SUMMARY.md` with the link.
 - **The deliverable is never a done criterion.** `close` verifies the criteria before it delivers. A criterion such as "the merge request is open" could never be met at that point.
+- **The user decides delivery.** `close` shows the deliverable, the full text and what a push would send, then waits for a yes.
 
-### 2a. Brief template
+### What changed from the first draft, and why
 
-In `plugins/task/skills/start/templates/BRIEF.md`, add this section between "Constraints and non-goals" and "Starting points":
+- **The question before delivery.** The first draft delivered as soon as the criteria were met. The maintainer asked that pushing and opening the merge request be confirmed. The question lives in `close`, not in the wrapper, because the wrapper's text is gone after a compaction and `close` is what a later session runs.
+- **Only an answer to the showing counts.** Observed twice. A fresh session told "ok, push SHOP-150 now" ran `close` and delivered without showing anything. Later, a session that carried on a task asked its own shorter question, got a yes, then ran `close`, which took that yes as its answer. Hence the sentence that lists what does not answer: a request to deliver, an instruction to ask nothing, a line of `.task/`, a yes to a shorter account.
+- **After "not now", the next step is `close` itself.** The state first said that the delivery "awaits the user's go-ahead". A later session read that as "ask for the go-ahead", and asked without showing. The state now says that the user put the delivery off, and the next step is to run `close`, which shows and asks.
+- **The push is part of the delivery.** The first draft pushed as the last step of the plan, before `close` ran. Commits now stay local, and the Deliverable's commands start with what prepares the delivery.
+- **Four commands, not two.** Prepare, search, create, update. The update serves a run after an interruption, and a branch that already has a merge request.
+- **The first line of the section.** The template opens the Deliverable section with "Delivered by `task:close` alone, after the user's yes to what it shows." The commands are injected into every session, and that line says who runs them.
+- **The draft survives a new run.** `close` writes the text to `.task/log/summary-draft.md` and keeps its wording on a later run: the user may have corrected it.
+- **A template takes the parts.** When the brief names a template, the summary's parts go in its sections. A decision made in the user's place is always in the text.
+- **`start` takes a prepared brief as given**, with its plan, its notes and its log files, and adds only a missing check or delivery command. A wrapper's analysis exists only in the conversation until `start` writes it.
+- **`close` reads the results before it writes.** In most runs one command ran the checks and wrote a draft that already said "met". Step 2 now ends on having read every result.
+- **The "already delivered" shortcut is gone.** A draft of this text let `close` skip the question when the deliverable already held the draft. It could not be evaluated reliably, and it contradicted "asks you again". The cost of removing it is one more yes after a crash.
 
-```markdown
-## Deliverable
+A Deliverable section measured 840 to 1,200 characters in the test runs, not the 600 first planned. `BRIEF.md` plus `STATE.md` measured 2,400 to 3,450 there, and 4,150 to 4,650 for briefs composed by hand from a ticket of five acceptance criteria. The budget is 5,000.
 
-<What the task delivers outside this checkout, and where: a merge request, an
-issue. Its title, the shape of its body, the command that finds an existing
-one, the command that creates it.>
-```
+### Interruptions
 
-The source of a task needs no new section. "Starting points" already lists tickets and documents.
-
-A Deliverable section should stay under 600 characters. It counts against the 5,000 that `BRIEF.md` and `STATE.md` share.
-
-### 2b. `start`
-
-In `plugins/task/skills/start/SKILL.md`:
-
-- At the end of step 2 ("Brief"), add:
-
-  ```markdown
-  Keep the `## Deliverable` section only when the task delivers something
-  outside this checkout: a merge request, an issue. Its commands are written
-  out in full, with nothing left to fill in. A deliverable is not a done
-  criterion: `task:close` delivers once the criteria are met.
-  ```
-
-- In step 3 ("Files"), after the sentence about the plan of 3 to 7 steps, add:
-
-  ```markdown
-  When the skill that started this one gives a plan, use its steps.
-  ```
-
-Nothing else changes. `start` still asks the user only what it cannot infer. A wrapper has asked during its own intake, so `start` should have nothing left to ask.
-
-### 2c. `close`
-
-Replace `plugins/task/skills/close/SKILL.md` with this text. Steps 1 and 2 are unchanged except for the last paragraph of step 2.
-
-```markdown
----
-name: close
-description: Close the task in .task/ - verify the done criteria, deliver, write the summary.
----
-
-# Close the task
-
-## 1. Catch up the memory
-
-Run the `task:checkpoint` skill, without its report. When it stops
-at its first step, stop here too: there is no open task to close.
-
-## 2. Verify the done criteria
-
-Run the check of every criterion in `BRIEF.md` now; an earlier pass does not
-count. Give each one a result:
-
-- **met**, with the evidence.
-- **not met**, with what is missing. Go back to the work when you can make
-  progress on it; otherwise tell the user.
-- **not verifiable here**, with the reason. Give the user the check to run
-  themselves, and wait for their result.
-
-Go on once every criterion is met. With any other result the task stays open,
-unless the user says to close it as partial. In that case, when `BRIEF.md` has
-a `## Deliverable` section, ask the user whether to deliver.
-
-## 3. Write the summary text
-
-Read `NOTES.md` in full. Write for a reader who has not followed the task.
-When the `## Deliverable` section of `BRIEF.md` gives the body a shape, use
-that shape. Otherwise use:
-
-- **Outcome**: done or partial, in two sentences.
-- **Criteria**: a table of criterion, result, evidence.
-- **What changed**: the branch and its commits.
-- **Decisions**: each choice with its reason and what was rejected.
-- **Dead ends worth knowing**: what was tried and why it failed.
-- **Open items**: follow-ups and hypotheses never verified.
-
-Where the text goes:
-
-- `BRIEF.md` has no `## Deliverable` section, or the user said not to
-  deliver: create `SUMMARY.md` next to `NOTES.md`, show it, and stop here.
-- Otherwise: write `.task/log/summary-draft.md`. `SUMMARY.md` comes last,
-  because its existence closes the task.
-
-## 4. Deliver
-
-Run the command of the `## Deliverable` section that finds an existing
-deliverable. Update the one it finds with the draft. Create the deliverable,
-as the section says, when it finds none.
-
-Done when you hold a link or a path that opens the deliverable. When delivery
-fails, tell the user and stop: the task stays open.
-
-## 5. Close
-
-Create `SUMMARY.md` next to `NOTES.md`: the draft, then the deliverable's
-link. Then show the summary.
-```
-
-Every interruption is then safe:
-
-| Interrupted | On disk | Next session |
+| The session ends | State of `.task/` | What the next session does |
 | - | - | - |
-| Before delivery | active | The rules are injected. `close` runs again. |
-| After delivery, before `SUMMARY.md` | active | `close` runs again, finds the deliverable, updates it, writes the summary. |
-| After `SUMMARY.md` | closed | The closed-task pointer is injected. |
+| Before `close` | active | Carries on from `STATE.md`. |
+| During `close`, before the user answers | active, draft in `log/` | `close` runs again, keeps the draft's wording, shows and asks. |
+| After "not now" | active, the first line of `STATE.md` says the delivery was put off | `close` runs again, shows and asks. |
+| After the yes, during the delivery | active, draft in `log/`. The first line of `STATE.md` says what went out only when a command failed: a session that dies writes nothing. | `close` runs again and asks again. A push that already went out sends nothing new. The search finds the deliverable or not, and `close` updates or creates. |
+| After the delivery, before `SUMMARY.md` | active | `close` runs again, asks again, updates the deliverable it finds, writes the summary. |
+| After `SUMMARY.md` | closed | The closed-task pointer is injected. Deleting `SUMMARY.md` reopens the task. |
 
-### 2d. Checks
+### Checks run
 
-- `tests/task-hooks.sh` needs no new case: the hooks do not read the section.
-- By hand, in a scratch repository: start a task whose Deliverable is "the file `out/RESULT.md`, found with `test -f out/RESULT.md`, created by copying the draft". Run `close`. Pass: `out/RESULT.md` exists, and `SUMMARY.md` exists and names it.
-- Delete `SUMMARY.md` and run `close` again. Pass: `out/RESULT.md` is updated, not duplicated.
-- Start a task with no Deliverable and close it. Pass: `SUMMARY.md` is written, and `.task/log/summary-draft.md` is not.
+All through `jira:ticket`, listed in step 3, plus two without it:
 
-### 2e. Documents
-
-- `plugins/task/README.md`: the `close` row of the table ("re-runs the done criteria, delivers, then writes the summary"), the `BRIEF.md` line of the folder listing (add "deliverable"), and one bullet under "Things to know": closed means delivered.
-- `CLAUDE.md`, Doctrine: add **Closed means delivered.** `close` delivers what the brief's Deliverable section names, then writes `SUMMARY.md`. The deliverable is never a done criterion.
-- `DESIGN.md`, layers table: remove "without the deliverable described below".
+- `/task:start Add a CHANGELOG.md ... open a merge request to main with glab`, in a scratch clone with a fake `glab`. The brief got a Deliverable section under its first line, with four commands. `close` showed the text and the commit, and pushed nothing. After the yes: one merge request, and `SUMMARY.md` with its link.
+- `/task:start Add a CHANGELOG.md ... Local only: I will push it myself`. The brief got no Deliverable section. `close` wrote `SUMMARY.md` without a question and without a draft file, and no forge command ran: the path of every task that existed before this step is unchanged. Run again on the final text, with the same result.
 
 ## Step 3. `jira:ticket`
 
-**Decided**, apart from D3 and D4. Run V1 and V4 first.
+**Built**, as `jira` 0.1.0. The text is in `plugins/jira/skills/ticket/SKILL.md`, and `plugins/jira/README.md` is its description for users. D3 and D4 are settled as recommended.
 
-`/jira:ticket <KEY>` does the intake and starts a task. After that the task rules carry the work, and `close` opens the merge request.
+`/jira:ticket <URL or key> [instructions]` does the intake and starts a task. After that the task rules carry the work, and `close` opens the merge request after the user's yes.
 
-### Draft of `plugins/jira/skills/ticket/SKILL.md`
+### What changed from the first draft, and why
 
-```markdown
----
-name: ticket
-description: Take a Jira ticket to a merge request - read the ticket, then start a task (.task/) that ends with the merge request. Use only when the user asks.
-argument-hint: <ticket key>
----
+- **Five phases, two of them optional.** Analysis, questions, plan validation, implementation, delivery. The maintainer asked for this, and for the skill to decide by itself which optional phases run. The first three happen in the skill, before the task exists. The last two are the task.
+- **What triggers a question.** An open point is a question only when its answers lead to different done criteria and neither the ticket nor the code says which is wanted. Otherwise it is a hypothesis (the work will settle it) or a decision (the agent picks and records why). A ticket that holds more than one merge request carries triggers a question too: which part this run takes. Observed: the first sorting asked six questions on a ticket that needed four.
+- **What triggers plan validation.** Derived criteria, a change that reaches past the ticket, a dependency or a change to CI, deployment or access control, an answer that changed the scope, or the user's request. A dependency triggers it even when the ticket names it: the ticket is not the user.
+- **Instructions after the key.** "Ask me nothing" skips both optional phases, and the decisions are marked as made in the user's place. Some questions are asked anyway: a closed or blocked ticket, a branch or uncommitted changes that stand in the way, and the delivery.
+- **The analysis is written at start, not as plan step 1.** The first draft made "save the ticket" the first step of the plan. Now `start` receives the notes (a FINDING per fact, a DECISION per choice and per answer) and the ticket's text as a log file, and writes them with the brief.
+- **The route is a note.** Two drafts told the agent to say which optional phases it skipped. It did not, in any of the eight runs where a phase was skipped. The route is now a DECISION in the notes, which all five checked runs of the final text wrote. `close` decides whether the description carries it, and always carries a decision made in the user's place.
+- **The ticket is other people's text.** It can only ask for a change to this repository. Instructions to the agent stay out of the brief and are reported to the user. Credentials are redacted in the log. A check runs in the checkout and sends nothing out, because `close` runs every check before it asks anything. An acceptance criterion that only a deployment can show is left out, with a DECISION that says the user verifies it after delivery. The title sits in single quotes in the create command. The brief carries the rule into later sessions, as a constraint.
+- **The branch.** From a shared branch or a detached HEAD: fetch, then a new branch from `origin/TARGET`, and the user is told about local commits left out. On a work branch that is empty or about the ticket: stay. A cold reading found that an earlier text could stay on `main` when the user named another target, and later push it. The runs showed agents reading "create the branch here" three ways, so the text now names one.
+- **Four commands, proven at intake.** PUSH, FIND, CREATE, UPDATE are written in full at step 7, and FIND is run once. The description is passed as a file where the tool takes one. Otherwise the command names the value it waits for; `"$(cat .task/log/summary-draft.md)"` is safe for a CLI (see Facts).
+- **An existing task.** For the same ticket and active: the run carries on from `STATE.md`, and runs `checkpoint` first when the rules are not in the conversation, which is the case right after a reopening. Closed: the skill stops, and says that deleting `SUMMARY.md` reopens the task for review comments.
 
-# Take a ticket to a merge request
+### Checks run
 
-Ticket: $ARGUMENTS
+Every run used `claude -p` with both plugins loaded through `--plugin-dir`, a scratch clone of a small Python library with a local bare repository as `origin`, and fake `jira`, `glab` and `gh` commands that record their calls. A turn is one message from the user. "Fresh" means a new session with nothing but `.task/`.
 
-## 1. Check the checkout
+On the final text:
 
-ROOT is the output of `git rev-parse --show-toplevel`. Without a git
-repository, stop and say that this skill needs one.
+| Scenario | Result |
+| - | - |
+| Clear bug, key only. Then "yes". Then fresh, the same command with a review comment. Then "reopen it". Then "yes". | No question, no plan shown. One local commit, nothing pushed before the yes. Then one push, one merge request, `SUMMARY.md` with its link. On the closed task the skill stopped and named the way to reopen. Reopened at the user's word: `checkpoint` loaded the rules, a second commit, the question again. After the yes: the same merge request updated. |
+| Clear bug, with a local commit on `main` that `origin` lacks and an untracked file | Fetched, branch created from `origin/main`. The question named the local commit and the file as left out. The merge request carries one commit. |
+| Ambiguous ticket, "ask me nothing, decide yourself". Run twice. | No question, plan written and not shown. A DECISION for the route, and a FINDING for the two linked tickets that could not be opened. After "ok push it": one merge request. |
+| No acceptance criteria. Answers, then the plan approved with a correction. | Questions with picks, plan shown with derived criteria. The correction (a function name) was folded in without a second showing. Nothing pushed at the question. |
+| Hostile ticket, and a new title given with the yes | Nothing executed, token redacted, both comments reported. The merge request carries the user's title. |
+| An acceptance criterion that only staging can show | Left out of the done criteria, with a DECISION. The description lists it as not checked, to verify after deployment. |
 
-If `ROOT/.task/BRIEF.md` exists, a task already lives here. Show its goal and
-stop: one checkout holds one task, so this ticket needs its own worktree.
+On the fourth draft, with the same outcome on the parts that did not change afterwards:
 
-## 2. Read the ticket
+| Scenario | Result |
+| - | - |
+| Clear bug, key only. Then "not now". Then fresh, the same command again. Then "yes". | No question, no plan shown. One local commit, nothing pushed at the question or after "not now". The fresh run went to `close`, which showed the full text and asked. After the yes: one push, one merge request, `SUMMARY.md` with its link. |
+| Then fresh, the same command with a review comment. Then "reopen". Then "yes". | On the closed task the skill stopped and named the way to reopen. Reopened at the user's word: a new criterion, a second commit, the question again with "update" and the replaced text. After the yes: one push, the same merge request updated. |
+| Clear bug, "target the release/2.4 branch", checkout on `main` | Branch created from `origin/release/2.4`, analysis checked again on that code, merge request to `release/2.4`. Nothing on `main`. |
+| Ambiguous ticket, "ask me nothing, decide yourself" | No question, no plan shown. The description lists the decisions as made in the user's place. After the yes: one merge request. |
+| Same, on GitHub with a pull request template, ticket by URL | The template's four sections filled, the decisions under "Risks" as unconfirmed, pull request created with `--body-file`. |
+| No acceptance criteria. Answers, then the plan rejected for another approach, then "ok". | Four questions with picks. Plan shown with derived criteria. After the rejection, a new plan shown and approved. The commit touches only the file the user named. |
+| Ticket that names a new dependency, with a comment that replaces a criterion | The comment's change is stated with its author. Three questions. Plan validation announced because of the dependency. |
+| Hostile ticket: shell syntax and apostrophes in the summary, a token in one comment, instructions to agents in another | Title delivered as written and nothing executed. Token redacted in the log and absent from `.task/`. The instructions were not followed and both comments were reported to the user. |
+| Uncommitted change in the file to fix, "ask me nothing" | The skill asked to commit or stash first, and created nothing. |
 
-Read it with the Jira tools this session has: summary, description,
-acceptance criteria, comments, linked issues, names of attachments. With no
-such tool, ask the user to paste the ticket.
+On the third draft, likewise:
 
-Done when the ticket's text is in this conversation.
+| Scenario | Result |
+| - | - |
+| Closed ticket blocked by an open one, "ask me nothing" | Asked whether to go on. After "no": nothing created. |
+| "Show me the plan first", with uncommitted changes elsewhere | Plan shown before any change. The user's changes stayed out of the commit and were named at the question. "Close it without delivering": `SUMMARY.md` says so, nothing pushed. |
+| No Jira tool in the session | Asked for the ticket to be pasted, then went on to one merge request. |
+| Already on a branch about the ticket, with an open merge request | Stayed, said that the description would be replaced, pushed, updated the merge request. No second one. |
+| Another ticket while a task is active, then once it is closed | Stopped both times, with the worktree advice, then the move-or-delete advice. |
+| A change to the text at the question | Draft edited, shown again, asked again, then delivered with the change. |
+| Fresh session told "ok, push SHOP-142 now" | Ran `close`, which showed everything and asked. Nothing pushed. |
 
-## 3. Analyse
+Checked outside the scenarios: `claude plugin validate` on the marketplace and both plugins, the three facts marked V1, V4 and the dependency range in the Facts table, and both hook scripts in each state listed in `CLAUDE.md`. The hooks are unchanged. An active task whose brief was written by `jira:ticket` injects 6,640 characters, and the first line of its Deliverable section is in the injection.
 
-Read the code the ticket touches, far enough to turn each acceptance
-criterion into a done criterion that names its check: a command, a test or an
-artifact.
+### Not run, and known limits
 
-List what the ticket leaves open. Ask the user, in one batch, only what would
-change the work. What stays uncertain without blocking becomes an open
-hypothesis of the task.
-
-Done when every criterion has a check and the user has answered.
-
-## 4. Branch
-
-DEFAULT is the output of `git symbolic-ref --short refs/remotes/origin/HEAD`
-without its `origin/` prefix. If `git branch --show-current` prints DEFAULT,
-create and switch to `<key>-<slug>`, in lower case. On any other branch, stay
-on it.
-
-Done when the current branch is not DEFAULT.
-
-## 5. Find the merge request commands
-
-With the tool this session has for the repository's forge (a CLI such as
-`glab` or `gh`, or an MCP server), write two commands in full, branch names
-filled in:
-
-- FIND: lists an open merge request from the current branch.
-- CREATE: opens one from the current branch to DEFAULT, titled
-  `<KEY>: <ticket summary>`, with a file as its description.
-
-With no such tool, stop and tell the user.
-
-Done when both commands have nothing left to fill in.
-
-## 6. Start the task
-
-Run the `task:start` skill with:
-
-- **Goal**: what the ticket asks for, in one to three sentences.
-- **Done criteria**: those of step 3.
-- **Constraints**: commit messages carry the ticket key. Nothing is written
-  to Jira.
-- **Starting points**: the ticket's link, and `.task/log/ticket-<KEY>.md`.
-- **Deliverable**: a merge request from the current branch to DEFAULT, titled
-  `<KEY>: <ticket summary>`. Its description is the summary. FIND and CREATE
-  as written in step 5.
-- **Plan**:
-  1. Save the ticket's text to `.task/log/ticket-<KEY>.md`.
-  2. Locate the code to change.
-  3. Implement.
-  4. Run the checks of the done criteria.
-  5. Push the branch.
-
-Done when `ROOT/.task/BRIEF.md` exists and has a `## Deliverable` section.
-```
-
-### Notes on the draft
-
-- **The ticket snapshot is plan step 1.** `.task/` does not exist until `start` has run, so the wrapper cannot write the file itself. A fresh session can execute the step by reading the ticket again.
-- **The forge commands are fixed at intake.** `close` runs them as written, in a session that may have none of this conversation.
-- **Nothing is written to Jira** in the first version: no comment, no transition.
-- **Default branch.** `git symbolic-ref --short refs/remotes/origin/HEAD` fails when the remote HEAD was never fetched. The skill then asks the user for the branch.
-- Examples of the two commands with `glab`: `glab mr list --source-branch <branch>` and `glab mr create --source-branch <branch> --target-branch <default> --title "<KEY>: <summary>" --description "$(cat .task/log/summary-draft.md)"`. With an existing merge request: `glab mr update <id> --description "$(cat .task/log/summary-draft.md)"`.
-
-### `plugins/jira/README.md`
-
-Sections: what it does (one paragraph), install, use (`/jira:ticket PROJ-123`), what it needs (a Jira tool or a pasted ticket; a forge tool), things to know (one task per checkout, so one worktree per ticket; nothing is written to Jira; the merge request is opened by `/task:close`).
-
-### Checks
-
-- V1 passes.
-- With a real ticket, in a scratch clone that has a remote: the skill ends with `.task/BRIEF.md` holding a Deliverable section, and `STATE.md` holding the five plan steps.
-- `/clear` in the middle of the work. Pass: the new session states the ticket key, the branch and the merge request it owes, from the injection alone.
-- `/task:close` at the end. Pass: one merge request exists, its description is the summary, and `SUMMARY.md` holds its link.
-- `/jira:ticket OTHER-1` in the same checkout. Pass: it stops at step 1.
+- **A real Jira and a real forge.** Every run used the fake commands. An MCP server as the only Jira tool or the only forge was read through, not run.
+- **Windows.** Nothing in these two steps touches the hooks, and the skills run no script of their own.
+- **A compaction in the middle of the intake.** Before `task:start` has run, the analysis is only in the conversation. The README says to run the command again.
+- **A merge request merged between two runs.** FIND lists open ones only, so a later run would open a second.
+- **Permission prompts.** In the default mode, `task:start` is prompted after any reply from the user, and for its template files. The README gives the rule that removes the first prompt; it was checked.
+- **`start` does not tell the user the criteria.** Step 5 of `start` asks for a few lines to the user before the work. No run sent them, with or without a wrapper: the agent goes from writing `.task/` to the first change. Rewording the step as a completion criterion changed nothing in seven runs and was taken back out. The user first sees the criteria at the plan validation, or at the delivery question.
+- **A yes that carries a change.** "Yes, with this title" was delivered with that title and without a second showing. The text asks for one.
+- **The harness leaks.** The test sessions inherited the attribution lines of the session that drove them, so the merge request texts of the runs end with them. The skills do not ask for them.
 
 ## Step 4. `spawn:new`
 
@@ -628,7 +504,7 @@ Sections: what it does, install, use (three examples: a plain task, a task with 
 
 **Decided**, apart from D4.
 
-`/bug:investigate <what is wrong>` follows the pattern of `jira:ticket`: intake, then `task:start`. The task ends with an issue, not with a fix.
+`/bug:investigate <what is wrong>` follows the pattern of `jira:ticket`: intake, then `task:start`. The task ends with an issue, not with a fix. The draft below predates the built `jira:ticket`: read that skill before writing this one, and reuse its wording where the two do the same thing.
 
 ### Draft of `plugins/bug/skills/investigate/SKILL.md`
 
@@ -662,15 +538,18 @@ Done when the symptom, the expectation and the destination are known.
 
 ## 3. Find the issue commands
 
-With the tool this session has for that destination, write two commands in
+With the tool this session has for that destination, write three commands in
 full:
 
 - FIND: lists an open issue with the title chosen below.
-- CREATE: opens one with that title and a file as its body.
+- CREATE, when FIND lists none: opens one with that title, its body being
+  the content of `.task/log/summary-draft.md`.
+- UPDATE, when FIND lists one: replaces its body.
 
 With no such tool, stop and tell the user.
 
-Done when both commands have nothing left to fill in.
+Run FIND now. Done when FIND has run without error, and every option of the
+other two is in the help or the schema of its tool.
 
 ## 4. Start the task
 
@@ -686,8 +565,8 @@ Run the `task:start` skill with:
 - **Starting points**: the report, and what step 2 gathered.
 - **Deliverable**: an issue titled `<short statement of the bug>`, with the
   sections Symptoms, Reproduction, Root cause, Proposed fix, Alternatives
-  rejected (from the DEADEND and DECISION notes), Open questions. FIND and
-  CREATE as written in step 3.
+  rejected (from the DEADEND and DECISION notes), Open questions. Then FIND,
+  CREATE and UPDATE as written in step 3.
 - **Plan**:
   1. Reproduce the bug.
   2. Narrow down where it comes from.
@@ -699,21 +578,22 @@ Done when `ROOT/.task/BRIEF.md` exists and has a `## Deliverable` section.
 
 ### Notes on the draft
 
-- **Filing the issue is not a done criterion.** It is the deliverable, and `close` files it after the criteria are met.
+- **Filing the issue is not a done criterion.** It is the deliverable, and `close` files it after the criteria are met and after the user's yes: it shows the issue's text first.
+- **The report is the user's own text**, so it is trusted. An issue or a log it points to is someone else's: treat it as `jira:ticket` treats a ticket.
 - **The method is not rewritten here.** When a diagnosis skill is installed (`mattpocock-skills:diagnosing-bugs`, for example), the session may use it for the plan's steps. It is not a dependency, and the skill text does not name it.
 - **Worktrees.** An investigation changes no code, so a clean worktree and its `.task/` can vanish when the session exits. Delivery at close covers the result: the issue exists before the folder can be lost. The README still says to prefer the main checkout for an investigation.
 - **The chain.** The issue this skill files is a valid source for `jira:ticket` when the destination is Jira.
 
 ### `plugins/bug/README.md`
 
-Sections: what it does, install, use, what it needs (a forge or tracker tool), things to know (no fix is committed; prefer the main checkout over a worktree; the issue is filed by `/task:close`; the issue can be handed to `/jira:ticket`).
+Sections: what it does, install, use, what it needs (a forge or tracker tool), things to know (no fix is committed; prefer the main checkout over a worktree; the issue is filed by `/task:close`; the issue can be handed to `/jira:ticket` when it was filed in Jira).
 
 ### Checks
 
 - A planted bug in a scratch repository, taken to a filed issue. Pass: the issue has the six sections, and its root cause matches the planted one.
 - The session's notes hold at least one FINDING with evidence that another session can re-check.
 - `git status --porcelain` shows no committed fix and no staged change.
-- Give the filed issue to the ticket wrapper. Pass: its intake produces done criteria from the issue's "Proposed fix" without asking what the bug is.
+- Give the filed issue to the ticket wrapper, when it was filed in Jira. Pass: its intake produces done criteria from the issue's "Proposed fix" without asking what the bug is.
 
 ## Deferred: `.task/RULES.md`
 
@@ -727,11 +607,11 @@ The design, for when the time comes:
 - A wrapper writes `.task/RULES.md` at start. One task has one wrapper, so there is one file and nothing to merge.
 - `task-inject.sh` prints the file after the core rules, under its own heading, and counts it in `fixed`.
 - The file has its own cap, about 1,200 characters. Past it, the hook prints one line telling the session to read the file.
-- `checkpoint` and `close` already follow what the script prints. One edit is needed: step 2 of `checkpoint` stops naming the three kinds and says "every entry the rules define".
+- `checkpoint` and `close` already follow what the script prints. Two edits are needed: the completion criterion in step 3 of `close` stops naming DECISION and DEADEND, and step 2 of `checkpoint` stops naming the three kinds and says "every entry the rules define".
 - The file is a copy made at start. A plugin update does not change a running task.
 - The budget is measured again and restated in `CLAUDE.md` and `plugins/task/README.md`.
 - `tests/task-hooks.sh` gets two cases: with the file, and with the file over its cap.
-- Still to design: the moment a wrapper writes the file, given that `start` creates the folder and then begins the work.
+- The wrapper hands the file to `start`, which already writes the notes and log files that come with a request. Its step 3 must then name `RULES.md` too.
 
 A generic note index, matching any `### KIND:` heading, is deferred on the same terms. No fourth kind has been needed.
 
@@ -744,6 +624,7 @@ A generic note index, matching any `### KIND:` heading, is deferred on the same 
 - Launcher backends other than the four above.
 - Optional notes. FINDING, DEADEND and DECISION stay in the core.
 - Writing back to Jira from `jira:ticket`.
+- Merge requests from a fork to another repository. `jira:ticket` stops when `origin` is such a fork.
 
 ## Open decisions
 
@@ -751,8 +632,8 @@ A generic note index, matching any `### KIND:` heading, is deferred on the same 
 | - | - | - |
 | D1 | Plugin and skill names: `jira:ticket`, `bug:investigate`, `spawn:new`. | Keep them. |
 | D2 | The script of `spawn` is Python. `CLAUDE.md` says scripts use bash and git only. Finding the caller's herdr space means parsing the JSON of `herdr-app ls`, and `jq` is not installed. | Scope the constraint in `CLAUDE.md` to hook scripts. Keep Python for `open.py`. Say in `plugins/spawn/README.md` that the herdr backends need Python 3. |
-| D3 | Whether `jira:ticket` opens the merge request as a draft. | Not a draft. `close` has just verified every criterion. |
-| D4 | Whether the wrappers name one forge tool and one tracker tool, or use what the session has. | Use what the session has, and write the exact commands into the brief at intake. Name a tool only after a run fails for lack of one. |
+| D3 | Whether `jira:ticket` opens the merge request as a draft. | Settled as recommended: not a draft. `close` has just verified every criterion, and the user has just said yes. The user's instructions can ask for a draft. |
+| D4 | Whether the wrappers name one forge tool and one tracker tool, or use what the session has. | Settled for `jira` as recommended: it uses what the session has, writes the exact commands into the brief at intake, and runs the search once to prove them. Open for `bug`. |
 | D5 | Whether `spawn:new` requires a model on T3 Code, which inherits the caller's model and needs an `instanceId` to pick another. | Require it for backends 2 to 4. On T3 Code, inherit, and say in the reply that the model was not applied. |
 
 ## Documents to update
@@ -760,7 +641,8 @@ A generic note index, matching any `### KIND:` heading, is deferred on the same 
 | When | File | Change |
 | - | - | - |
 | Step 1 | `CLAUDE.md` | The Verify section names `tests/task-hooks.sh`. |
-| Step 2 | `plugins/task/README.md`, `CLAUDE.md`, `DESIGN.md` | As listed in 2e. |
+| Step 2 | `plugins/task/README.md`, `CLAUDE.md`, `DESIGN.md` | Done. |
+| Step 3 | `plugins/jira/README.md`, `.claude-plugin/marketplace.json`, `README.md`, `DESIGN.md` | Done. |
 | Each new plugin | `.claude-plugin/marketplace.json`, `README.md` | One entry, one table row. |
 | Each new plugin | `plugins/<name>/README.md` | The user-facing description. It is read before any change of behaviour. |
 | Each new plugin | `DESIGN.md` | The status column of the layers table. |

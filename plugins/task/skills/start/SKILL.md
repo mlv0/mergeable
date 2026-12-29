@@ -24,12 +24,22 @@ and stop:
 
 ## 2. Brief
 
-Write the brief from what the user said and what you can read in the
-repository. Ask the user, in one batch, only what you cannot infer and would
-change the work.
+When the request already holds a brief and a plan, from the user or from
+another skill, take them as given and ask nothing more. Add only what the
+rest of this step requires and they lack: a check, a delivery command.
+
+Otherwise write the brief from what the user said and what you can read in
+the repository. Ask the user, in one batch, only what you cannot infer and
+would change the work.
 
 Every done criterion names its check: a command, a test or an artifact. When
 the user's criteria are vague ("works well"), propose checkable ones yourself.
+
+Keep the `## Deliverable` section only when the user or the skill that
+started this one asks for a delivery outside this checkout: a merge request,
+an issue. Its commands are written out in full, under the section's first
+line, because `task:close` runs them from the brief alone. A deliverable is
+not a done criterion: `task:close` delivers after the criteria are met.
 
 ## 3. Files
 
@@ -37,6 +47,9 @@ Create `ROOT/.task/` from the templates in `${CLAUDE_SKILL_DIR}/templates/`.
 `BRIEF.md` holds the brief, `STATE.md` a plan of 3 to 7 steps and a first step
 concrete enough to execute. `{{slug}}` is a short kebab-case name for the
 task, `{{date}}` is the output of `date +%F`.
+
+Write the notes and log files that come with the request now, with the
+brief: they exist nowhere else.
 
 ## 4. Keep it out of git
 

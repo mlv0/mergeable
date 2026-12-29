@@ -27,7 +27,7 @@ On Windows the hook needs Git Bash.
 | - | - | - |
 | `/task:start <what the task is>` | you, when a task is too big for one conversation, or a skill that builds on it | writes the brief and a plan, then starts the work |
 | `/task:checkpoint` | the agent at milestones and before a handoff; you before `/clear` | catches up the notes, rewrites the state, checks a fresh session could continue |
-| `/task:close` | the agent when the done criteria look met; you to wrap up | re-runs the done criteria, then writes a summary usable as the merge request description |
+| `/task:close` | the agent when the done criteria look met; you to wrap up | re-runs the done criteria, delivers once you confirm, then writes the summary |
 
 `start` is the only command you have to remember. After it:
 
@@ -45,10 +45,11 @@ To start another task in the same checkout, move or delete `.task/` first.
 
 ```
 .task/
-  BRIEF.md    goal, done criteria, constraints. Only you change it.
+  BRIEF.md    goal, done criteria, constraints, deliverable. Only you change it.
   STATE.md    next step, plan, open hypotheses. Rewritten as the task moves.
   NOTES.md    append-only FINDING / DEADEND / DECISION entries.
   log/        bulky output that notes point to. Created when needed.
+              `close` drafts the deliverable's text in summary-draft.md.
   SUMMARY.md  written at close. Its presence marks the task as closed.
 ```
 
@@ -74,6 +75,18 @@ session records what they found.
   investigation that changes no code is the case to watch: do not use a
   worktree for it. Closing a task does not move the folder, so copy
   `SUMMARY.md` out before you remove a worktree.
+- **Closed means delivered.** A brief can name a deliverable: something the
+  task sends out of the checkout, such as a merge request or an issue, with
+  the commands that deliver it. It does when you ask for one in `/task:start`
+  ("... then open a merge request"), or when the skill that starts the task
+  does. `/task:close` then shows you what it is about
+  to send and waits for your yes, even when you have just asked for the
+  delivery. It delivers first and writes `SUMMARY.md` last, with the link. If
+  the session dies in between, the task is still active: `close` runs again,
+  asks you again, and updates the deliverable it finds instead of creating a
+  second one. You can also close without delivering: the summary then says
+  so. A task without a deliverable closes with its summary alone, which can
+  serve as a merge request description.
 - **The injection has a budget.** Claude Code caps hook output at 10,000
   characters. Keep `BRIEF.md` plus `STATE.md` under 5,000 together; past the
   cap the hook tells the session to read the files itself and to trim the

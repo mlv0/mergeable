@@ -19,8 +19,8 @@ A long task outlives one conversation. Compaction keeps what was done and loses 
 
 | Layer | Plugin | Role | Status |
 | - | - | - | - |
-| Core | `task` | The memory of one task: brief, state, notes, summary. | Exists, without the deliverable described below. |
-| Wrappers | `jira`, `bug` | Turn a source into a task, and the task's result into a deliverable. | Planned. |
+| Core | `task` | The memory of one task: brief, state, notes, summary. | Exists. |
+| Wrappers | `jira`, `bug` | Turn a source into a task, and the task's result into a deliverable. | `jira` exists. `bug` is planned. |
 | Launcher | `spawn` | Open a new agent session and give it a first message. | Planned. |
 
 Wrappers depend on `task`. The launcher depends on nothing. Names of planned plugins may change.
@@ -40,7 +40,7 @@ Wrappers depend on `task`. The launcher depends on nothing. Names of planned plu
 | - | - |
 | `start` | Writes the brief and a plan, then begins the work. |
 | `checkpoint` | Makes the folder sufficient for a fresh session to continue. |
-| `close` | Verifies the done criteria, delivers, and writes the summary. |
+| `close` | Verifies the done criteria, delivers once the user confirms, and writes the summary. |
 
 A hook injects the rules, the brief, the state and the note headings at every session start. One checkout holds one task. Parallel tasks each take a worktree.
 
@@ -54,22 +54,24 @@ source -> intake -> task -> close -> deliverable
 
 A wrapper does not supervise the work. Its instructions live in the conversation and are lost at the first compaction. Only `.task/` is injected again. So a wrapper writes everything it needs into `.task/` at start:
 
-- **Intake.** It turns a source (a ticket, a bug report) into a brief. Each done criterion names its check.
-- **Plan.** Its phases become the plan in `STATE.md`.
-- **Delivery.** It states the deliverable in the brief: what it is, where it goes, how to find an existing one, how to create it.
+- **Intake.** It turns a source (a ticket, a bug report) into a brief. Each done criterion names its check. Intake is also where the wrapper talks to the user: the questions the source leaves open, a plan to approve. Both end before the task starts, so their results are in `.task/` from the start: the brief, the plan, and the notes that hold each decision.
+- **Plan.** The steps that lead to the done criteria become the plan in `STATE.md`. The last one runs `task:close`.
+- **Delivery.** It states the deliverable in the brief: what it is, where it goes, how to find an existing one, how to create it, how to update it. Everything that leaves the checkout belongs there, a push included.
 
 After that, the work is an ordinary task. A session that has only the files knows what is owed.
 
-**Closed means delivered.** `close` delivers first, then writes `SUMMARY.md` with the link. If the session dies in between, the task is still active and `close` runs again. `close` looks for an existing deliverable before it creates one.
+**Closed means delivered.** `close` delivers first, then writes `SUMMARY.md` with the link. If the session dies in between, the task is still active and `close` runs again. `close` looks for an existing deliverable before it creates one, and updates the one it finds.
 
-Wrappers chain through their deliverables. The issue filed by `bug` is a valid source for `jira`.
+**The user decides delivery.** It is the one thing a task sends out of the checkout. `close` shows what it is about to send and waits for a yes. A request made before the showing does not count as that yes. The user can also ask for changes, leave the task open, or close without delivering: that is the one way a task with a deliverable closes without a link.
+
+Wrappers chain through their deliverables. When `bug` files its issue in Jira, that issue is a valid source for `jira`.
 
 ## Extending a task
 
 1. **The brief, today.** The brief is free text and is injected in full. A wrapper writes the source and the deliverable there. This needs no new mechanism.
 2. **`.task/RULES.md`, deferred.** A wrapper writes this file at start, and the hook prints it after the core rules. Skills follow what the hook prints, so these rules behave as if they were part of `task`. Build it when a brief fills with instructions that are not the user's contract.
 
-The note vocabulary is not an extension point. A reproducer is a FINDING whose evidence is a command. A question for the ticket author is an open hypothesis.
+The note vocabulary is not an extension point. A reproducer is a FINDING whose evidence is a command. A question for the ticket author is an open hypothesis. A question for the user is asked at intake, and its answer is a DECISION.
 
 ## Launcher
 
