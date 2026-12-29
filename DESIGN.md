@@ -62,7 +62,7 @@ After that, the work is an ordinary task. A session that has only the files know
 
 **Closed means delivered.** `close` delivers first, then writes `SUMMARY.md` with the link. If the session dies in between, the task is still active and `close` runs again. `close` looks for an existing deliverable before it creates one, and updates the one it finds.
 
-**The user decides delivery.** It is the one thing a task sends out of the checkout. `close` shows what it is about to send and waits for a yes. A request made before the showing does not count as that yes. The user can also ask for changes, leave the task open, or close without delivering: that is the one way a task with a deliverable closes without a link.
+**The user decides delivery.** It is the one thing a task sends out of the checkout. `close` shows what it is about to send, waits for a yes, and sends what it showed. A request made before the showing does not count as that yes, and a yes that carries a change is a change: the new version is shown and asked about again. The user can also ask for changes, leave the task open, or close without delivering: that is the one way a task with a deliverable closes without a link.
 
 **One wrapper for every ticket.** `task:ticket` takes a Jira ticket, a GitHub issue or a GitLab issue, a bug or a feature, and finds its route from the ticket itself. A wrapper per tracker or per kind of ticket would make the user choose a command before the ticket has been read.
 

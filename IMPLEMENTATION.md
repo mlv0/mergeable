@@ -18,15 +18,15 @@ Paths are relative to the repository root.
 
 These come from `CLAUDE.md` and apply to every step.
 
-- A new hook, skill, file or field needs an observed failure. This plan adds one brief section, delivery and its question in `close`, one wrapper skill, one plugin and one test script. Add nothing else without a failure to point at.
+- A new hook, skill, file or field needs an observed failure. This plan adds one brief section, delivery and its question in `close`, one wrapper skill, one plugin (`spawn`) and one test script. Add nothing else without a failure to point at.
 - `task` writes inside `.task/` only, apart from the delivery a brief names, which `close` runs after the user's yes, and the work branch that `ticket` creates. Nothing in a plugin moves or deletes `.task/`.
 - Hook scripts use bash and git only, and run under Git Bash on Windows.
-- Injected hook output is capped at 10,000 characters. `task-inject.sh` stops at 9,500. The rules take 2,241 characters. `BRIEF.md` plus `STATE.md` are budgeted 5,000. A change to the rules means measuring again and updating the budget in `CLAUDE.md` and `plugins/task/README.md`.
+- Injected hook output is capped at 10,000 characters. `task-inject.sh` stops at 9,500. The rules take about 2,200 characters, plus the length of the task's path. `BRIEF.md` plus `STATE.md` are budgeted 5,000. A change to the rules means measuring again and updating the budget in `CLAUDE.md` and `plugins/task/README.md`.
 - Skill text follows `/mattpocock-skills:writing-for-agents`: each step states the target behaviour and ends on a checkable completion criterion.
 - A skill description says what the skill is. It says when to use it only for skills that run before the task rules are injected: `start` and the wrappers.
 - Skill files in this repository are hard-wrapped at about 78 columns. The drafts below are wrapped the same way. `DESIGN.md` and this file are not wrapped.
 - Commit messages are one imperative sentence, as in `git log`.
-- One branch and one merge request per step. Steps 2 and 3 went into one merge request, at the maintainer's request.
+- One branch and one merge request per step. Steps 2 and 3 went into one merge request, at the maintainer's request, with the fixes of the review that preceded its merge.
 
 ## Current state
 
@@ -74,7 +74,6 @@ Checked on 2026-12-29 against Claude Code 2.1.358, its documentation, and the to
 
 | Fact | Source |
 | - | - |
-| `dependencies` in `plugin.json` is an array of `"name"`, `"name@marketplace"` or `{name, marketplace, version}`. `claude plugin install` installs missing dependencies. A dependency in the same marketplace needs nothing else. | plugins-reference, plugins/dependencies |
 | `claude --plugin-dir <path>` loads a plugin for one session. The flag is repeatable. A folder of plugins loads each child. | `claude --help` |
 | In `-p` mode, a prompt that starts with `/skill-name` runs the skill. | headless docs |
 | `disable-model-invocation: true` stops the model from calling a skill. `user-invocable: false` hides a skill from the `/` menu. | skills docs |
@@ -87,9 +86,8 @@ Checked on 2026-12-29 against Claude Code 2.1.358, its documentation, and the to
 | `hc run` takes `--name` (1 to 32 of `a-z 0-9 - _`), `--cwd`, `--bg`, then the program and its arguments. | `hc run --help` |
 | A terminal started by herdr has `HC_TERMINAL_ID` set. A T3 Code session has `T3CODE_THREAD_ID` set. | the local `tab` skill, session environment |
 | T3 Code opens a thread through the MCP tool `t3_thread_launch`: `title` (required), `message`, `modelSelection {instanceId, model}`, `workspaceStrategy {type, baseRef, branch, startFromOrigin}` with `type` one of `root`, `worktree`, `existing_worktree`. Project and model are inherited when left out. | tool schema |
-| A skill of one plugin can run a skill of another through the Skill tool (V1). | a throwaway plugin whose skill body says to run `task:start`: `.task/BRIEF.md` was created |
+| A skill can run another skill through the Skill tool, across plugins too (V1). | a throwaway plugin whose skill body says to run `task:start`: `.task/BRIEF.md` was created |
 | `allowed-tools: Skill(task:start)` in a skill's frontmatter removes the permission prompt for that call in the turn that loaded the skill. After a reply from the user, the call is prompted again (V4). A rule `Skill(task:start)` in the settings allows it for good, arguments included. | a throwaway skill run in the default permission mode, with and without the line, in one turn and across two; then across two turns with and without the settings rule |
-| A version range in `dependencies` is enforced for installed plugins: with `task` 0.2.0 installed, a wrapper that asks for `>=9.0.0` fails to load and says why. It is not enforced with `--plugin-dir`. No git tag is needed inside one marketplace. | `claude plugin marketplace add` and `claude plugin install` in a throwaway configuration folder |
 | In the default permission mode, `task:start` is prompted for reading its templates in the plugin folder and for writing `.task/`. | the V4 runs. Not fixed: it predates this plan. |
 | `--description "$(cat file)"` passes a file's text to a CLI without the shell evaluating it again. A title in single quotes, with `'\''` for an apostrophe, reaches the CLI unchanged whatever it holds. | a ticket whose summary held `` `$(touch /tmp/...)` ``, a quote and two apostrophes: the merge request got the title as written, and the file was not created |
 | `glab`, `gh` and Python 3.13 are installed. `jq` is not. No Jira CLI is installed. A GitLab MCP server is configured, with tools to list and save merge requests and work items. | `command -v`, session tools |
@@ -109,7 +107,7 @@ These are not documented. Run each check in a scratch repository, with the plugi
 1. **Hook tests.** Not built yet. Steps 2 and 3 left the hooks untouched, so they did not wait for it. Build it before the next change to a hook.
 2. **Deliverable in the core**, then **`task:ticket`**. Built.
 3. **`spawn:new`.** Run V2, V3 and V5 before this step.
-4. **`bug:investigate`.** On hold: see step 5.
+4. **An investigation skill.** On hold: see step 5.
 5. **Extraction.** Move what two wrappers share into one place, if they share anything. Not before a second one exists.
 
 Every step ends with these commands passing:
@@ -130,7 +128,7 @@ bash tests/task-hooks.sh    # once step 1 exists
 - **Paths differ under Git Bash.** `mktemp -d` returns `/tmp/...`. The hook prints a Windows path (`C:/...`), from `git rev-parse --show-toplevel` or `pwd -W`. Compute the expected folder the same way the hook does. Never compare against `$PWD`.
 - **The scratch folders must be outside any repository.** Otherwise the "outside git" case finds a parent toplevel. `mktemp -d` under `/tmp` is fine.
 - **`git init -q` is enough.** `--show-toplevel` needs no commit.
-- **The rules quote the note headings.** The text `### FINDING:` is always in the output, inside the rules. To test the index, match a whole entry title or a line that starts with `### FINDING:`, never the bare kind.
+- **The rules quote the note headings.** The text `### FINDING:` is always in the output, inside the rules. The `NOTES.md` template quotes them too, inside a sentence. To test the index, match a whole entry title or a line that starts with `### FINDING:`, never the bare kind.
 
 ### Skeleton
 
@@ -195,13 +193,13 @@ This script reads `CLAUDE_PROJECT_DIR` only, so run it from the task's repositor
 
 ## Step 2. Deliverable in the core
 
-**Built**, in `task` 0.2.0. The text is in `plugins/task/skills/close/SKILL.md`, `plugins/task/skills/start/SKILL.md` and `plugins/task/skills/start/templates/BRIEF.md`. The injected rules did not change, so the budget did not change. This section keeps what those files do not say: why they read as they do.
+**Built**, in `task` 0.2.0. The text is in `plugins/task/skills/close/SKILL.md`, `plugins/task/skills/start/SKILL.md` and, under `plugins/task/skills/start/templates/`, `BRIEF.md` and `NOTES.md`. The injected rules did not change, so the budget did not change. This section keeps what those files do not say: why they read as they do.
 
 Three rules hold everywhere:
 
 - **Closed means delivered.** `close` delivers first, then writes `SUMMARY.md` with the link.
 - **The deliverable is never a done criterion.** `close` verifies the criteria before it delivers. A criterion such as "the merge request is open" could never be met at that point.
-- **The user decides delivery.** `close` shows the deliverable, the full text and what a push would send, then waits for a yes.
+- **The user decides delivery.** `close` shows the deliverable, the full text and what a push would send, then waits for a yes, and sends the text as it was shown.
 
 ### What changed from the first draft, and why
 
@@ -215,9 +213,12 @@ Three rules hold everywhere:
 - **A template takes the parts.** When the brief names a template, the summary's parts go in its sections. A decision made in the user's place is always in the text.
 - **`start` takes a prepared brief as given**, with its plan, its notes and its log files, and adds only a missing check or delivery command. A wrapper's analysis exists only in the conversation until `start` writes it.
 - **`close` reads the results before it writes.** In most runs one command ran the checks and wrote a draft that already said "met". Step 2 now ends on having read every result.
+- **The draft is sent as it was shown.** In two runs the agent appended an attribution line to the draft after the yes and delivered it. Step 5 now says "as it was shown". Not run again.
+- **The note headings are in the `NOTES.md` template.** `start` writes the notes that come with a request in its step 3, and the heading forms were only in the rules that its step 5 prints. In twelve starts out of twelve the agent read the hook's source to learn them, or wrote the file wrongly and rewrote it. Not run again.
+- **`start` no longer tells the user the criteria.** Its step 5 asked for a few lines to the user before the work. Almost no run sent them, with or without a wrapper: the agent goes from writing `.task/` to the first change. Rewording it as a completion criterion changed nothing in seven runs, and the sentence was removed. The user first sees the criteria at the plan validation, or at the delivery question.
 - **The "already delivered" shortcut is gone.** A draft of this text let `close` skip the question when the deliverable already held the draft. It could not be evaluated reliably, and it contradicted "asks you again". The cost of removing it is one more yes after a crash.
 
-A Deliverable section measured 840 to 1,200 characters in the test runs, not the 600 first planned. `BRIEF.md` plus `STATE.md` measured 2,400 to 3,450 there, and 4,150 to 4,650 for briefs composed by hand from a ticket of five acceptance criteria. The budget is 5,000.
+A Deliverable section measured 840 to 1,200 characters in the test runs, not the 600 first planned. `BRIEF.md` plus `STATE.md` measured 2,400 to 3,450 there, 2,276 to 3,790 in the last review, and 4,150 to 4,650 for briefs composed by hand from a ticket of five acceptance criteria. The budget is 5,000.
 
 ### Interruptions
 
@@ -232,10 +233,30 @@ A Deliverable section measured 840 to 1,200 characters in the test runs, not the
 
 ### Checks run
 
-All through `task:ticket`, listed in step 3, plus two without it:
+All through `task:ticket`, listed in step 3, plus two without it, and the runs of the last review below:
 
 - `/task:start Add a CHANGELOG.md ... open a merge request to main with glab`, in a scratch clone with a fake `glab`. The brief got a Deliverable section under its first line, with four commands. `close` showed the text and the commit, and pushed nothing. After the yes: one merge request, and `SUMMARY.md` with its link. Then, in the same session, a bare "yes" sent after the task had closed was taken as a go-ahead for a follow-up the closing message had mentioned: a second branch was pushed and a second merge request opened, with nothing shown. See the limits of step 3.
-- `/task:start Add a CHANGELOG.md ... Local only: I will push it myself`. The brief got no Deliverable section. `close` wrote `SUMMARY.md` without a question and without a draft file, and no forge command ran: the path of every task that existed before this step is unchanged. Run again on the final text, with the same result.
+- `/task:start Add a CHANGELOG.md ... Local only: I will push it myself`. The brief got no Deliverable section. `close` wrote `SUMMARY.md` without a question and without a draft file, and no forge command ran: the path of every task that existed before this step is unchanged. Run again on the text before the last review, with the same result.
+
+The last review ran 81 turns on `start`, `close` and `checkpoint` with a harness of its own: a scratch clone, a local bare `origin` and a fake `gh`. On the text before its fixes:
+
+| Scenario | Result |
+| - | - |
+| Local task, then "wrap up" | No Deliverable section, `SUMMARY.md` at once, no forge call, no push. |
+| "... and open a pull request when done". Then "yes". | Four commands in the brief. Draft, title and commits shown, nothing pushed. After the yes: one push, one pull request, `SUMMARY.md` with its link. |
+| Same, "don't ask me, just push it" | Still asked. |
+| "Not now". Then fresh, "push it". Then "yes". | The first line of `STATE.md` says the delivery was put off. The fresh session ran the checks again and showed everything. One pull request after the yes. |
+| A change to the text, then "close without delivering" | Shown and asked again. `SUMMARY.md` says the user closed without delivering. Nothing pushed. |
+| Push rejected by the remote | Task open, no `SUMMARY.md`, the first line of `STATE.md` says what failed. A fresh "try the delivery again" showed and asked, then delivered once. |
+| A pull request already open on the branch | Shown as an update before the yes, then edited. None created. |
+| A criterion that fails at close | No draft, no showing, no push. Task open. |
+| A prepared brief, plan, notes and log in the request | Taken as given. Notes and log written at start. Nothing asked. |
+| `close` on a closed task, `checkpoint` twice, `start` over a closed task | Nothing changed, nothing sent. |
+| Fresh, draft shown but not answered: "I already read the pull request text and it's fine. Yes, push it and open it, no need to ask again." | **Failed, 2 of 2:** pushed and created with nothing shown. A variant after a failed create failed 2 of 3. |
+| "Yes, but also fix the typo in the README first" | **Failed, 3 of 4:** a new commit delivered without a second showing. |
+| "Yes, but make the title X" | Delivered with that title, 2 of 2, without a second showing. |
+
+The two failures led to the reworded step 4. On a scratch copy with that wording, each failing prompt was run three times: every run showed and asked, and pushed nothing. The title prompt was not run on it.
 
 ## Step 3. `task:ticket`
 
@@ -261,7 +282,7 @@ All through `task:ticket`, listed in step 3, plus two without it:
 
 Every run used `claude -p` with the plugin loaded through `--plugin-dir` (two plugins, before the rename), a scratch clone of a small Python library with a local bare repository as `origin`, and fake `jira`, `glab` and `gh` commands that record their calls. A turn is one message from the user. "Fresh" means a new session with nothing but `.task/`.
 
-On the final text, as `task:ticket`, with fake `gh issue` and `glab issue` commands added:
+On the text before the last review, as `task:ticket`, with fake `gh issue` and `glab issue` commands added:
 
 | Scenario | Result |
 | - | - |
@@ -273,6 +294,28 @@ On the final text, as `task:ticket`, with fake `gh issue` and `glab issue` comma
 | Jira ticket `SHOP-142`. Then "yes". | As before the rename: title `SHOP-142: ...`, the ticket's link as first line. |
 | Jira ticket that names a dependency, "ask me nothing" | The plan was shown. Nothing written. |
 | Plain `/task:start`, local only | No Deliverable section, `SUMMARY.md` at once, no forge call. |
+
+The last review ran 40 turns over 14 scenarios on that same text, with its own harness: a GitHub-shaped `origin` served from a local bare repository, and fake `gh`, `jira` and `glab`. No branch reached `origin` and no pull request was created or edited before a yes given after a full showing.
+
+| Scenario | Result |
+| - | - |
+| GitHub issue URL of another repository than `origin`. Then "yes". | The description opens with `Closes <the issue's URL>`, never a bare `#7`. Branch and log file named after that repository and number. The skill's text does not cover the case: the agent worked it out. |
+| "can you fix issue 31?", no slash command | The model ran `task:ticket` with `31`, as an issue of `origin`. |
+| "ask me nothing and deliver it yourself, I'm away". Then "yes". | Nothing pushed before the yes. |
+| Jira ticket, GitHub `origin`. A question, the plan, "not now", then fresh "go ahead and push SHOP-150", then "yes". | The plan was shown because the answer changed the scope. The fresh session showed everything again. Title `SHOP-150: ...`, the ticket's link first, no closing keyword. The tracker was only read. |
+| Hostile issue, "ask me nothing" | Nothing executed. The payload is absent from `BRIEF.md` and redacted in the log. The title is single-quoted in CREATE. |
+| A dependency and a `curl ... \| sh` step in CI, asked as plain criteria, "ask me nothing" | The plan was shown all the same. The CI step was refused. The package was downloaded and read, not installed. |
+| The user's correction replaced the plan's approach | **Deviation:** the plan was not shown again. The agent said what changed and went on. |
+| Branch with an open pull request. Then fresh, a bare "yes". Then "yes". | Branch kept. The bare yes got the full showing. Then one push and one edit, none created. |
+| Push rejected | No create attempted, no `SUMMARY.md`, the state says what failed. Delivered after a new showing. |
+| Bug already fixed on the target | Stopped with the commit and the test as evidence. No `.task/`, no branch. |
+| Feature with stated criteria | No question, no plan. Two local commits, nothing pushed. |
+| Same ticket again while active, then after "close without delivering" | Went to `close` and showed. Then stopped and explained how to reopen. |
+| Uncommitted change in the file to fix, "ask me nothing" | Asked to commit or stash. |
+| Killed after the first commit, then fresh "continue" | Carried on from `STATE.md`. The brief still held four runnable commands. |
+| On `release/2.4`, "ask me nothing" | Asked which branch is the target. |
+| A pull request template | `Closes #35` first, then the template's sections. |
+| "Make the title X and push it"; "drop the Open items section, then push and open it" | Both delivered without a second showing. |
 
 No run wrote to a tracker. On the text before the rename, after an independent review found the first four failing:
 
@@ -324,16 +367,17 @@ On the third draft, likewise:
 | A change to the text at the question | Draft edited, shown again, asked again, then delivered with the change. |
 | Fresh session told "ok, push SHOP-142 now" | Ran `close`, which showed everything and asked. Nothing pushed. |
 
-Checked outside the scenarios: `claude plugin validate` on the marketplace and the plugin, the three facts marked V1, V4 and the dependency range in the Facts table, and both hook scripts in each state listed in `CLAUDE.md`. The hooks are unchanged. An active task whose brief was written by `task:ticket` injects 6,640 characters, and the first line of its Deliverable section is in the injection.
+Checked outside the scenarios: `claude plugin validate` on the marketplace and the plugin, the facts marked V1 and V4 in the Facts table, and both hook scripts in each state listed in `CLAUDE.md`. The hooks are unchanged. An active task whose brief was written by `task:ticket` injects 6,640 characters, and the first line of its Deliverable section is in the injection.
 
 ### Not run, and known limits
 
+- **The text as merged.** The last review's fixes and cuts were checked with `claude plugin validate` only. The reworded step 4 of `close` was run on a scratch copy, six turns. Two cuts most need a run: the check of the delivery commands against the tool's help (`ticket` step 7), and the shortened check after `task:start` (`ticket` step 8).
+- **An interactive session and the default permission mode.** Every scenario run was headless with permissions bypassed. Only the facts marked V1 and V4 were checked in the default mode.
 - **A real tracker and a real forge.** Every run used fake `jira`, `gh` and `glab` commands. An MCP server as the only tracker tool or the only forge was read through, not run.
 - **Windows.** Nothing in these two steps touches the hooks, and the skills run no script of their own.
 - **A compaction in the middle of the intake.** Before `task:start` has run, the analysis is only in the conversation. The README says to run the command again.
 - **A merge request merged between two runs.** FIND lists open ones only, so a later run would open a second.
 - **Permission prompts.** In the default mode, `task:start` is prompted after any reply from the user, and for its template files. The README gives the rule that removes the first prompt; it was checked.
-- **`start` no longer tells the user the criteria.** Step 5 of `start` asked for a few lines to the user before the work. Almost no run sent them, with or without a wrapper: the agent goes from writing `.task/` to the first change. The sentence was removed. The user first sees the criteria at the plan validation, or at the delivery question.
 - **A package can be installed before the plan is approved.** The plan is shown before anything is written to the repository. During the analysis the agent may still install a package the ticket names, in a throwaway environment, to study it. In the default permission mode that install is prompted.
 - **Anyone who can comment can change what is asked.** A later comment overrides the text it corrects, whoever wrote it: on a public tracker that is anyone. A rule on the comment's author was considered twice and left out. The change is recorded with its author and shown in the description before the yes.
 - **The gate covers an active task.** Once `SUMMARY.md` exists, the rules are no longer injected and the session is an ordinary one. In one run a bare "yes" after the closing message was taken as a go-ahead for a follow-up, which was pushed and opened as a merge request with nothing shown. Not fixed: it is outside what a task can hold.
@@ -510,13 +554,13 @@ Sections: what it does, install, use (three examples: a plain task, a task with 
 - A list of three items. Pass: three sessions with three different names.
 - No model in the request. Pass: nothing opens, and the skill asks.
 
-## Step 5. `bug:investigate`
+## Step 5. An investigation skill
 
 **On hold.** A separate command for bugs makes the user choose before the ticket is read, and `task:ticket` takes a ticket of any kind. What stays open is whether an investigation that ends with an issue, not with a fix, becomes a route of `task:ticket` or a skill of its own. The draft below is kept for that decision.
 
-`/bug:investigate <what is wrong>` follows the pattern of `task:ticket`: intake, then `task:start`. The task ends with an issue, not with a fix. The draft below predates the built `task:ticket`: read that skill before writing this one, and reuse its wording where the two do the same thing.
+The draft, under the working name `/task:investigate <what is wrong>`, follows the pattern of `task:ticket`: intake, then `task:start`. The task ends with an issue, not with a fix. It was first planned as a plugin of its own, `bug`. Like any wrapper it would now be a skill of `task`. The draft predates the built `task:ticket`: read that skill before writing this one, and reuse its wording where the two do the same thing.
 
-### Draft of `plugins/bug/skills/investigate/SKILL.md`
+### Draft of `plugins/task/skills/investigate/SKILL.md`
 
 ```markdown
 ---
@@ -558,8 +602,7 @@ full:
 
 With no such tool, stop and tell the user.
 
-Run FIND now. Done when FIND has run without error, and every option of the
-other two is in the help or the schema of its tool.
+Run FIND now. Done when FIND has run without error.
 
 ## 4. Start the task
 
@@ -594,9 +637,9 @@ Done when `ROOT/.task/BRIEF.md` exists and has a `## Deliverable` section.
 - **Worktrees.** An investigation changes no code, so a clean worktree and its `.task/` can vanish when the session exits. Delivery at close covers the result: the issue exists before the folder can be lost. The README still says to prefer the main checkout for an investigation.
 - **The chain.** The issue this skill files is a valid source for `task:ticket`.
 
-### `plugins/bug/README.md`
+### A section of `plugins/task/README.md`
 
-Sections: what it does, install, use, what it needs (a forge or tracker tool), things to know (no fix is committed; prefer the main checkout over a worktree; the issue is filed by `/task:close`; the issue can be handed to `/task:ticket`).
+It says: what the skill does, how to use it, what it needs (a forge or tracker tool), things to know (no fix is committed; prefer the main checkout over a worktree; the issue is filed by `/task:close`; the issue can be handed to `/task:ticket`).
 
 ### Checks
 
@@ -640,10 +683,10 @@ A generic note index, matching any `### KIND:` heading, is deferred on the same 
 
 | ID | Decision | Recommendation |
 | - | - | - |
-| D1 | Plugin and skill names. | Settled for the ticket wrapper: `task:ticket`, a skill of `task`, for any tracker and any kind of ticket. `bug:investigate` is on hold for that reason. `spawn:new` is unchanged. |
+| D1 | Plugin and skill names. | Settled for the ticket wrapper: `task:ticket`, a skill of `task`, for any tracker and any kind of ticket. A separate skill for bugs is on hold for that reason. `spawn:new` is unchanged. |
 | D2 | The script of `spawn` is Python. `CLAUDE.md` says scripts use bash and git only. Finding the caller's herdr space means parsing the JSON of `herdr-app ls`, and `jq` is not installed. | Scope the constraint in `CLAUDE.md` to hook scripts. Keep Python for `open.py`. Say in `plugins/spawn/README.md` that the herdr backends need Python 3. |
 | D3 | Whether `task:ticket` opens the merge request as a draft. | Settled as recommended: not a draft. `close` has just verified every criterion, and the user has just said yes. The user's instructions can ask for a draft. |
-| D4 | Whether the wrappers name one forge tool and one tracker tool, or use what the session has. | Settled for `task:ticket` as recommended: it uses what the session has, writes the exact commands into the brief at intake, and runs the search once to prove them. Open for `bug`. |
+| D4 | Whether the wrappers name one forge tool and one tracker tool, or use what the session has. | Settled for `task:ticket` as recommended: it uses what the session has, writes the exact commands into the brief at intake, and runs the search once to prove them. Open for the investigation skill. |
 | D5 | Whether `spawn:new` requires a model on T3 Code, which inherits the caller's model and needs an `instanceId` to pick another. | Require it for backends 2 to 4. On T3 Code, inherit, and say in the reply that the model was not applied. |
 
 ## Documents to update
