@@ -1,7 +1,0 @@
-{
-  "name": "jira",
-  "description": "Take a Jira ticket to a merge request, as a task with its own memory: analysis, questions and a plan when the ticket needs them, implementation, then a push the user confirms.",
-  "version": "0.1.0",
-  "author": { "name": "mlv0" },
-  "dependencies": [{ "name": "task", "version": ">=0.2.0" }]
-}

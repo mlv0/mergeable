@@ -6,12 +6,7 @@
     {
       "name": "task",
       "source": "./plugins/task",
-      "description": "Task-scoped memory for long tasks: a local .task/ folder holding the brief, the state and the notes, re-injected at every session start."
-    },
-    {
-      "name": "jira",
-      "source": "./plugins/jira",
-      "description": "Take a Jira ticket to a merge request, as a task with its own memory: analysis, questions and a plan when the ticket needs them, implementation, then a push the user confirms."
+      "description": "Task-scoped memory for long tasks: a local .task/ folder holding the brief, the state and the notes, re-injected at every session start. Also takes a ticket (Jira, GitHub or GitLab issue) to a merge request, as such a task."
     }
   ]
 }

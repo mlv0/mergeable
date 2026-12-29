@@ -20,10 +20,10 @@ A long task outlives one conversation. Compaction keeps what was done and loses 
 | Layer | Plugin | Role | Status |
 | - | - | - | - |
 | Core | `task` | The memory of one task: brief, state, notes, summary. | Exists. |
-| Wrappers | `jira`, `bug` | Turn a source into a task, and the task's result into a deliverable. | `jira` exists. `bug` is planned. |
+| Wrapper | `task:ticket`, a skill of `task` | Turn a ticket into a task, and the task's result into a merge request. | Exists. |
 | Launcher | `spawn` | Open a new agent session and give it a first message. | Planned. |
 
-Wrappers depend on `task`. The launcher depends on nothing. Names of planned plugins may change.
+The wrapper is a skill of the `task` plugin: one install, and no dependency between plugins. The launcher depends on nothing. Names of planned plugins may change.
 
 ## Core: one task, one folder
 
@@ -64,7 +64,7 @@ After that, the work is an ordinary task. A session that has only the files know
 
 **The user decides delivery.** It is the one thing a task sends out of the checkout. `close` shows what it is about to send and waits for a yes. A request made before the showing does not count as that yes. The user can also ask for changes, leave the task open, or close without delivering: that is the one way a task with a deliverable closes without a link.
 
-Wrappers chain through their deliverables. When `bug` files its issue in Jira, that issue is a valid source for `jira`.
+**One wrapper for every ticket.** `task:ticket` takes a Jira ticket, a GitHub issue or a GitLab issue, a bug or a feature, and finds its route from the ticket itself. A wrapper per tracker or per kind of ticket would make the user choose a command before the ticket has been read.
 
 ## Extending a task
 
@@ -83,7 +83,7 @@ This rule is the same for every backend. Only the last step differs: a desktop a
 
 ## Not built, on purpose
 
-- **A framework of sources and deliverables.** Two concrete wrappers come first. Shared parts are extracted afterwards.
+- **A framework of sources and deliverables.** One concrete wrapper comes first. Shared parts are extracted when a second one exists.
 - **A status board.** The files already give it: the list of worktrees, and the first line of each `STATE.md`.
 - **A plugin registry.** Extensions are files in `.task/`.
 - **Several tasks in one checkout.** A worktree per task does this.

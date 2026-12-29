@@ -2,9 +2,10 @@
 
 A marketplace of Claude Code plugins, one folder each in `plugins/`. `task` is
 the core: it gives each long task its own memory, a local `.task/` folder,
-written as the work happens and re-injected at every session start. Other
-plugins build on it. Each plugin's `README.md` is its user-facing description;
-read it before changing behaviour.
+written as the work happens and re-injected at every session start. Its
+`ticket` skill builds on that: it takes a ticket to a merge request, as a
+task. Each plugin's `README.md` is its user-facing description; read it
+before changing behaviour.
 
 Working style: be direct, challenge weak choices, lead with a verdict.
 
@@ -24,8 +25,9 @@ below are relative to `plugins/task/`.
   `SUMMARY.md` for the result. The skills are thin verbs over the files.
 - **Memory is local.** `.task/` ignores itself through `.task/.gitignore` and
   stays out of every commit. The plugin writes inside `.task/` only; `.git/`
-  and the rest of the user's machine are left untouched. The one exception is
-  the delivery a brief names, which `close` runs after the user's yes.
+  and the rest of the user's machine are left untouched. Two exceptions: the
+  delivery a brief names, which `close` runs after the user's yes, and the
+  work branch that `ticket` creates.
 - **Write-through.** Notes are written when the thing happens, because the
   conversation can be compacted at any moment. The checkpoint is a gate that
   catches up and tests; it is not where memory gets written.
