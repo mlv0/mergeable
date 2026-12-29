@@ -2,9 +2,10 @@
 
 A marketplace of Claude Code plugins, one folder each in `plugins/`. `task` is
 the core: it gives each long task its own memory, a local `.task/` folder,
-written as the work happens and re-injected at every session start. Other
-plugins build on it. Each plugin's `README.md` is its user-facing description;
-read it before changing behaviour.
+written as the work happens and re-injected at every session start. Its
+`ticket` skill builds on that: it takes a ticket to a merge request, as a
+task. Each plugin's `README.md` is its user-facing description; read it
+before changing behaviour.
 
 Working style: be direct, challenge weak choices, lead with a verdict.
 
@@ -24,16 +25,26 @@ below are relative to `plugins/task/`.
   `SUMMARY.md` for the result. The skills are thin verbs over the files.
 - **Memory is local.** `.task/` ignores itself through `.task/.gitignore` and
   stays out of every commit. The plugin writes inside `.task/` only; `.git/`
-  and the rest of the user's machine are left untouched.
+  and the rest of the user's machine are left untouched. Two exceptions: the
+  delivery a brief names, which `close` runs after the user's yes, and the
+  work branch that `ticket` creates.
 - **Write-through.** Notes are written when the thing happens, because the
   conversation can be compacted at any moment. The checkpoint is a gate that
   catches up and tests; it is not where memory gets written.
+- **Closed means delivered.** `close` delivers what the brief's Deliverable
+  section names, then writes `SUMMARY.md` with the link. Delivery is the one
+  thing a task sends out of the checkout, so `close` shows it to the user and
+  waits for their yes: a request made before the showing does not count. The
+  deliverable is never a done criterion: `close` verifies the criteria before
+  it delivers. A brief without that section closes with the summary alone,
+  and only the user can close a task without delivering.
 - **One source for the rules.** They live in the heredoc of
   `hooks/task-inject.sh`. Skills run that script to load them.
 - **Triggers live in the injected rules.** They are in context exactly when a
   task is active. A description is loaded in every session, so it says what
-  the skill is and nothing else. `start` is the exception: it runs before the
-  rules are there, so its description says when to use it.
+  the skill is and nothing else. `start` and the skills that build on it are
+  the exception: they run before the rules are there, so their descriptions
+  say when to use them.
 - **One command to remember.** `start` runs when the user asks for it, directly
   or through a skill that builds on it. `disable-model-invocation` would block
   those skills, so it stays off. Everything the agent can run on its own is
