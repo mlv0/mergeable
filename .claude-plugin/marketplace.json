@@ -6,7 +6,7 @@
     {
       "name": "task",
       "source": "./plugins/task",
-      "description": "Task-scoped memory for long tasks: a local .task/ folder holding the brief, the state and the notes, re-injected at every session start."
+      "description": "Task-scoped memory for long tasks: a local .task/ folder holding the brief, the state and the notes, re-injected at every session start. Also takes a ticket (Jira, GitHub or GitLab issue) to a merge request, as such a task."
     }
   ]
 }
