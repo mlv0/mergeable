@@ -47,9 +47,7 @@ Without a `## Deliverable` section in `BRIEF.md`, create `SUMMARY.md` next to
 `NOTES.md` with that text, show it, and stop here: the task is closed.
 
 With one, the text goes to `.task/log/summary-draft.md`, and `SUMMARY.md`
-comes last, because its existence closes the task. When an earlier run left a
-draft there, keep its wording, which the user may have corrected, and change
-only what the work has changed since.
+comes last, because its existence closes the task.
 
 ## 4. Ask before delivering
 

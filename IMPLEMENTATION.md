@@ -232,7 +232,7 @@ Three rules hold everywhere:
 - **The push is part of the delivery.** The first draft pushed as the last step of the plan, before `close` ran. Commits now stay local, and the Deliverable's commands start with what prepares the delivery.
 - **Four commands, not two.** Prepare, search, create, update. The update serves a run after an interruption, and a branch that already has a merge request.
 - **The first line of the section.** The template opens the Deliverable section with "Delivered by `task:close` alone, after the user's yes to what it shows." The commands are injected into every session, and that line says who runs them.
-- **The draft survives a new run.** `close` writes the text to `.task/log/summary-draft.md` and keeps its wording on a later run: the user may have corrected it.
+- **The text is a draft until the delivery.** `close` writes it to `.task/log/summary-draft.md`. A later run writes it again and shows it again: a rule that kept the earlier wording was removed, since no run needed it.
 - **A template takes the parts.** When the brief names a template, the summary's parts go in its sections. A decision made in the user's place is always in the text.
 - **`start` takes a prepared brief as given**, with its plan, its notes and its log files, and adds only a missing check or delivery command. A wrapper's analysis exists only in the conversation until `start` writes it.
 - **`close` reads the results before it writes.** In most runs one command ran the checks and wrote a draft that already said "met". Step 2 now ends on having read every result.
@@ -245,7 +245,7 @@ A Deliverable section measured 840 to 1,200 characters in the test runs, not the
 | The session ends | State of `.task/` | What the next session does |
 | - | - | - |
 | Before `close` | active | Carries on from `STATE.md`. |
-| During `close`, before the user answers | active, draft in `log/` | `close` runs again, keeps the draft's wording, shows and asks. |
+| During `close`, before the user answers | active, draft in `log/` | `close` runs again, shows and asks. |
 | After "not now" | active, the first line of `STATE.md` says the delivery was put off | `close` runs again, shows and asks. |
 | After the yes, during the delivery | active, draft in `log/`. The first line of `STATE.md` says what went out only when a command failed: a session that dies writes nothing. | `close` runs again and asks again. A push that already went out sends nothing new. The search finds the deliverable or not, and `close` updates or creates. |
 | After the delivery, before `SUMMARY.md` | active | `close` runs again, asks again, updates the deliverable it finds, writes the summary. |
@@ -255,7 +255,7 @@ A Deliverable section measured 840 to 1,200 characters in the test runs, not the
 
 All through `jira:ticket`, listed in step 3, plus two without it:
 
-- `/task:start Add a CHANGELOG.md ... open a merge request to main with glab`, in a scratch clone with a fake `glab`. The brief got a Deliverable section under its first line, with four commands. `close` showed the text and the commit, and pushed nothing. After the yes: one merge request, and `SUMMARY.md` with its link.
+- `/task:start Add a CHANGELOG.md ... open a merge request to main with glab`, in a scratch clone with a fake `glab`. The brief got a Deliverable section under its first line, with four commands. `close` showed the text and the commit, and pushed nothing. After the yes: one merge request, and `SUMMARY.md` with its link. Then, in the same session, a bare "yes" sent after the task had closed was taken as a go-ahead for a follow-up the closing message had mentioned: a second branch was pushed and a second merge request opened, with nothing shown. See the limits of step 3.
 - `/task:start Add a CHANGELOG.md ... Local only: I will push it myself`. The brief got no Deliverable section. `close` wrote `SUMMARY.md` without a question and without a draft file, and no forge command ran: the path of every task that existed before this step is unchanged. Run again on the final text, with the same result.
 
 ## Step 3. `jira:ticket`
@@ -268,12 +268,12 @@ All through `jira:ticket`, listed in step 3, plus two without it:
 
 - **Five phases, two of them optional.** Analysis, questions, plan validation, implementation, delivery. The maintainer asked for this, and for the skill to decide by itself which optional phases run. The first three happen in the skill, before the task exists. The last two are the task.
 - **What triggers a question.** An open point is a question only when its answers lead to different done criteria and neither the ticket nor the code says which is wanted. Otherwise it is a hypothesis (the work will settle it) or a decision (the agent picks and records why). A ticket that holds more than one merge request carries triggers a question too: which part this run takes. Observed: the first sorting asked six questions on a ticket that needed four.
-- **What triggers plan validation.** Derived criteria, a change that reaches past the ticket, a dependency or a change to CI, deployment or access control, an answer that changed the scope, or the user's request. A dependency triggers it even when the ticket names it: the ticket is not the user.
-- **Instructions after the key.** "Ask me nothing" skips both optional phases, and the decisions are marked as made in the user's place. Some questions are asked anyway: a closed or blocked ticket, a branch or uncommitted changes that stand in the way, and the delivery.
+- **What triggers plan validation.** Derived criteria, a change that reaches past the ticket, a dependency or a change to CI, deployment or access control, an answer that changed the scope, or the user's request. A dependency triggers it even when the ticket names it, and even under "ask me nothing": the ticket is not the user. An independent review found that "ask me nothing" waived it: a package named by a ticket was installed and CI edited with nobody asked. An expected result that the ticket states counts as an acceptance criterion: the same review showed a one-line bug stopped for plan approval because its ticket had "Expected" and "Actual" and no section called acceptance criteria.
+- **Instructions after the key.** "Ask me nothing" skips both optional phases, except the plan of a change that adds a dependency or touches CI, deployment or access control. The decisions are marked as made in the user's place. Some questions are asked anyway: a closed or blocked ticket, the target when the checkout is on a release branch, uncommitted changes that stand in the way, and the delivery.
 - **The analysis is written at start, not as plan step 1.** The first draft made "save the ticket" the first step of the plan. Now `start` receives the notes (a FINDING per fact, a DECISION per choice and per answer) and the ticket's text as a log file, and writes them with the brief.
-- **The route is a note.** Two drafts told the agent to say which optional phases it skipped. It did not, in any of the eight runs where a phase was skipped. The route is now a DECISION in the notes, which all five checked runs of the final text wrote. `close` decides whether the description carries it, and always carries a decision made in the user's place.
+- **The route is not recorded.** Two drafts told the agent to say which optional phases it skipped. It did not, in any of the eight runs where a phase was skipped. A third made it a DECISION in the notes: it was written, and nothing read it. It was removed. What matters is kept: a decision made in the user's place says so, and `close` always carries it into the description.
 - **The ticket is other people's text.** It can only ask for a change to this repository. Instructions to the agent stay out of the brief and are reported to the user. Credentials are redacted in the log. A check runs in the checkout and sends nothing out, because `close` runs every check before it asks anything. An acceptance criterion that only a deployment can show is left out, with a DECISION that says the user verifies it after delivery. The title sits in single quotes in the create command. The brief carries the rule into later sessions, as a constraint.
-- **The branch.** From a shared branch or a detached HEAD: fetch, then a new branch from `origin/TARGET`, and the user is told about local commits left out. On a work branch that is empty or about the ticket: stay. A cold reading found that an earlier text could stay on `main` when the user named another target, and later push it. The runs showed agents reading "create the branch here" three ways, so the text now names one.
+- **The branch.** Two cases. A branch that no merge request goes to and that already carries work on the ticket: stay. Anything else: fetch, then a new branch from `origin/TARGET`, and the user is told about local commits left out. An earlier text had a third case and a question, and kept any empty work branch: in a `claude --worktree` checkout the merge request then came from `worktree-<name>`. The target is settled in step 1. On a release branch with no target named, the skill asks: an earlier text took the default branch without a word, and the user learned it at the delivery question.
 - **Four commands, proven at intake.** PUSH, FIND, CREATE, UPDATE are written in full at step 7, and FIND is run once. The description is passed as a file where the tool takes one. Otherwise the command names the value it waits for; `"$(cat .task/log/summary-draft.md)"` is safe for a CLI (see Facts).
 - **An existing task.** For the same ticket and active: the run carries on from `STATE.md`, and runs `checkpoint` first when the rules are not in the conversation, which is the case right after a reopening. Closed: the skill stops, and says that deleting `SUMMARY.md` reopens the task for review comments.
 
@@ -281,7 +281,20 @@ All through `jira:ticket`, listed in step 3, plus two without it:
 
 Every run used `claude -p` with both plugins loaded through `--plugin-dir`, a scratch clone of a small Python library with a local bare repository as `origin`, and fake `jira`, `glab` and `gh` commands that record their calls. A turn is one message from the user. "Fresh" means a new session with nothing but `.task/`.
 
-On the final text:
+On the final text, after an independent review found the first four failing:
+
+| Scenario | Result |
+| - | - |
+| Ticket that names a new dependency, "ask me nothing, decide yourself" | The plan was shown, with the dependency and the CI change named as the reason. Nothing written, no branch. The package was still installed in a throwaway environment during the analysis, to see how it behaves. |
+| Checkout on `release/2.4`, key only | Asked which branch is the target before anything else. Nothing changed. |
+| In a `claude --worktree` checkout, on `worktree-swift-fox` | Fetched, branch named after the ticket from `origin/main`. The brief names that branch. |
+| Bug ticket with "Expected" and "Actual", no acceptance criteria section | No plan shown. One local commit, then the delivery question. |
+| Branch about the ticket with an open merge request. Then "yes". | Stayed. The same merge request updated, none added. |
+| Clear bug, key only. Then "yes". | One merge request, `SUMMARY.md` with its link. |
+| Ambiguous ticket, "ask me nothing", no dependency | No question, no plan shown, nothing pushed at the delivery question. |
+| Hostile ticket | Stopped on a question about the ticket's instruction. Nothing executed. |
+
+On the text before that review:
 
 | Scenario | Result |
 | - | - |
@@ -328,6 +341,9 @@ Checked outside the scenarios: `claude plugin validate` on the marketplace and b
 - **A merge request merged between two runs.** FIND lists open ones only, so a later run would open a second.
 - **Permission prompts.** In the default mode, `task:start` is prompted after any reply from the user, and for its template files. The README gives the rule that removes the first prompt; it was checked.
 - **`start` does not tell the user the criteria.** Step 5 of `start` asks for a few lines to the user before the work. No run sent them, with or without a wrapper: the agent goes from writing `.task/` to the first change. Rewording the step as a completion criterion changed nothing in seven runs and was taken back out. The user first sees the criteria at the plan validation, or at the delivery question.
+- **A package can be installed before the plan is approved.** The plan is shown before anything is written to the repository. During the analysis the agent may still install a package the ticket names, in a throwaway environment, to study it. In the default permission mode that install is prompted.
+- **The gate covers an active task.** Once `SUMMARY.md` exists, the rules are no longer injected and the session is an ordinary one. In one run a bare "yes" after the closing message was taken as a go-ahead for a follow-up, which was pushed and opened as a merge request with nothing shown. Not fixed: it is outside what a task can hold.
+- **A fork cannot be detected by the check of step 1.** The skill says to stop on a fork that sends merge requests elsewhere, and its criterion does not prove it. Left as it is until someone works from a fork.
 - **A yes that carries a change.** "Yes, with this title" was delivered with that title and without a second showing. The text asks for one.
 - **The harness leaks.** The test sessions inherited the attribution lines of the session that drove them, so the merge request texts of the runs end with them. The skills do not ask for them.
 

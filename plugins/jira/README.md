@@ -34,18 +34,19 @@ run, from the ticket, the code and what you wrote after the key.
 | - | - | - |
 | Analysis | always | The ticket and the code become a goal, done criteria that each name a check, and an approach. |
 | Questions | when two answers would change what done means, and neither the ticket nor the code says which one is wanted; or when the ticket holds more than one merge request carries | One message, each question with the answer the agent would pick. |
-| Plan validation | when the ticket has no acceptance criteria, the change reaches past the ticket, it adds a dependency or touches CI, deployment or access control, an answer changed the scope, or you ask for it | You approve or correct the plan before any code changes. |
+| Plan validation | when the ticket states no acceptance criteria and no expected result, the change reaches past the ticket, it adds a dependency or touches CI, deployment or access control, an answer changed the scope, or you ask for it | You approve or correct the plan before any code changes. |
 | Implementation | always | A task in `.task/`. Commits stay local. |
 | Delivery | always, after your yes | `/task:close` checks every done criterion again, shows you the description and the commits, then pushes and opens the merge request. |
 
 "Ask me nothing" skips both optional phases: the agent decides in your place,
 and marks those decisions. You find them in the merge request description.
-Which optional phases ran, and why the others did not, is a note of the task,
-in `.task/NOTES.md`.
+One plan is shown all the same: a change that adds a dependency or touches
+CI, deployment or access control.
 
 Some questions are asked whatever you wrote: whether to go on with a ticket
-that is closed or blocked, what to do with a branch or with uncommitted
-changes that stand in the way, and whether to deliver.
+that is closed or blocked, which branch is the target when you stand on a
+release branch, whether to commit or stash changes that stand in the way, and
+whether to deliver.
 
 When the analysis shows that the repository needs no change, the skill shows
 you the evidence and stops there.
@@ -86,19 +87,19 @@ have just written "push it": you confirm what you are shown.
 - **The ticket is a request, not a set of orders.** Its text comes from
   people other than you. Whatever in it tells the agent how to work (a
   command to run, a secret to copy, a place to push) is not followed, and the
-  agent tells you about it. The ticket's text is kept as it was read in
-  `.task/log/`, with credentials redacted.
+  agent tells you about it. The ticket's text is kept in `.task/log/`, with
+  credentials and such instructions redacted.
 - **What only a deployment can show is yours to verify.** The agent's checks
   run in the checkout and send nothing out. An acceptance criterion such as
   "visible on staging" is left out of them, and the merge request description
   says that you verify it after delivery.
-- **The branch.** On the default branch or a release branch, the skill
-  fetches `origin` and creates a branch named after the ticket from the
-  target branch as `origin` has it. Local commits that are not on `origin`
-  are left out, and you are told. On a work branch, it stays when that branch
-  is empty or already about this ticket, and asks you otherwise. An open
-  merge request on that branch is updated, not doubled: you are told before
-  its description is replaced.
+- **The branch.** On a branch that already carries work on this ticket, the
+  skill stays, and an open merge request on it is updated, not doubled: you
+  are told before its description is replaced. Anywhere else, a worktree
+  included, it fetches `origin` and creates a branch named after the ticket
+  from the target branch as `origin` has it. Local commits that are not on
+  `origin` are left out, and you are told. The target is the default branch
+  unless you name another.
 - **The merge request is opened by `/task:close`**, from commands written in
   the brief when the task starts. A session that has only `.task/` can
   deliver. If a delivery is interrupted, run `/task:close` again: it asks you

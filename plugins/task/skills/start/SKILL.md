@@ -7,7 +7,7 @@ allowed-tools: Bash(bash "${CLAUDE_PLUGIN_ROOT}/hooks/task-inject.sh")
 
 # Start a long task
 
-The task, in the user's words: $ARGUMENTS
+The request, from the user or from the skill that runs this one: $ARGUMENTS
 
 ## 1. Locate
 
