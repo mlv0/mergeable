@@ -63,8 +63,4 @@ Run `bash "${CLAUDE_PLUGIN_ROOT}/hooks/task-inject.sh"` from ROOT. Its
 output is what every later session receives at start. Follow its rules from
 now on.
 
-Tell the user, in a few lines: the goal and done criteria as you wrote them
-(they can correct `BRIEF.md` at any time), and to run
-`/task:checkpoint` before `/clear`.
-
 Then carry out the first step of the plan.

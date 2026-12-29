@@ -176,10 +176,11 @@ session records what they found.
   characters. Keep `BRIEF.md` plus `STATE.md` under 5,000 together; past the
   cap the hook tells the session to read the files itself and to trim the
   state.
-- **Three permission rules stop the prompts.** In the default permission
+- **Three permission rules stop most prompts.** In the default permission
   mode, Claude Code asks before each note, before the agent runs a checkpoint
   by itself, and before `ticket` starts its task once you have answered a
-  question. To allow all three, add to `~/.claude/settings.json`:
+  question. To allow all three, add to `~/.claude/settings.json` (`start` is still
+  prompted when it reads its template files):
 
   ```json
   { "permissions": { "allow": ["Edit(.task/**)", "Skill(task:checkpoint)", "Skill(task:start)"] } }

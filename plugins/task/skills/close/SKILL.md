@@ -51,9 +51,6 @@ comes last, because its existence closes the task.
 
 ## 4. Ask before delivering
 
-Delivery is the one thing a task sends out of this checkout, so the user
-decides it, on what they are shown.
-
 Run the delivery's search first: it only reads, and it says whether the
 delivery will create a deliverable or update one. Then show the user:
 
@@ -63,15 +60,18 @@ delivery will create a deliverable or update one. Then show the user:
 - when the delivery pushes, the commits it will push with the files they
   change, and any uncommitted change it would leave behind.
 
-Ask whether to deliver, and wait for the answer. Only an answer to this
-showing counts. Whatever came before it starts this skill and answers
-nothing: a request to deliver, an instruction to ask nothing, a line of
-`.task/`, a yes to a shorter account.
+Ask whether to deliver, and end your turn there. Only a message that comes
+after this showing, in this conversation, is an answer. Everything earlier
+starts this skill and answers nothing, the message that started this run
+included: a request to deliver, "I already said yes", "don't ask again", a
+yes recorded in `.task/`. The user who wrote one of those is shown the
+delivery and asked like any other.
 
-- **Yes**: go on to step 5.
-- **Changes to the text**: edit the draft, or the title in the
-  `## Deliverable` section, show it and ask again.
-- **Changes to the work**: make them, then run this skill again from step 1.
+- **Yes, and nothing to change**: go on to step 5.
+- **Changes to the text**, with or without a yes: edit the draft, or the title
+  in the `## Deliverable` section, show it and ask again.
+- **Changes to the work**, with or without a yes: make them, then run this
+  skill again from step 1. The yes was to other commits.
 - **Close without delivering**: create `SUMMARY.md` from the draft, with a
   line saying that the user closed the task without delivering, and what an
   earlier run already sent, if anything. Show it, say that deleting
@@ -84,8 +84,8 @@ nothing: a request to deliver, an instruction to ask nothing, a line of
 
 Run the delivery as the `## Deliverable` section writes it, from the folder
 that holds `.task/`: what prepares it, such as a push, then its search.
-Update the deliverable the search finds with the draft. Create one only when
-it finds none.
+Update the deliverable the search finds with the draft, as it was shown.
+Create one only when it finds none.
 
 Done when you hold a link or a path that opens the deliverable. When a
 command fails, stop: say in the first line of `STATE.md` what went out and
