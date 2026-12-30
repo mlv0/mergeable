@@ -4,8 +4,9 @@ A marketplace of Claude Code plugins, one folder each in `plugins/`. `task` is
 the core: it gives each long task its own memory, a local `.task/` folder,
 written as the work happens and re-injected at every session start. Its
 `ticket` skill builds on that: it takes a ticket to a merge request, as a
-task. Each plugin's `README.md` is its user-facing description; read it
-before changing behaviour.
+task. Its `investigate` skill does the same for a bug that has no ticket
+yet: it takes it to an issue. Each plugin's `README.md` is its user-facing
+description; read it before changing behaviour.
 
 Working style: be direct, challenge weak choices, lead with a verdict.
 

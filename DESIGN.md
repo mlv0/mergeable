@@ -21,9 +21,10 @@ A long task outlives one conversation. Compaction keeps what was done and loses 
 | - | - | - | - |
 | Core | `task` | The memory of one task: brief, state, notes, summary. | Exists. |
 | Wrapper | `task:ticket`, a skill of `task` | Turn a ticket into a task, and the task's result into a merge request. | Exists. |
+| Wrapper | `task:investigate`, a skill of `task` | Turn a bug that has no ticket into a task, and the task's result into an issue. | Exists. |
 | Launcher | `spawn` | Open a new agent session and give it a first message. | Planned. |
 
-The wrapper is a skill of the `task` plugin: one install, and no dependency between plugins. The launcher depends on nothing. Names of planned plugins may change.
+A wrapper is a skill of the `task` plugin: one install, and no dependency between plugins. The launcher depends on nothing. Names of planned plugins may change.
 
 ## Core: one task, one folder
 
@@ -66,6 +67,10 @@ After that, the work is an ordinary task. A session that has only the files know
 
 **One wrapper for every ticket.** `task:ticket` takes a Jira ticket, a GitHub issue or a GitLab issue, a bug or a feature, and finds its route from the ticket itself. A wrapper per tracker or per kind of ticket would make the user choose a command before the ticket has been read.
 
+**A second wrapper for what has no ticket.** `task:investigate` takes a bug that nobody has filed and ends on the issue. The user does not choose between the two wrappers by the kind of work, which only reading would tell. They choose by whether a ticket exists, which they know before they type. The two chain: the issue that one files is a source for the other.
+
+**An investigation's criteria are artifacts.** The brief is written before anything is known, so its criteria cannot name the cause. They name two scripts the task has to write: one shows the symptom, the other makes it go away by removing the cause. `close` runs both. A cause that only a reading of the code supports stays a hypothesis, and when no test can settle it the user decides how the task ends.
+
 ## Extending a task
 
 1. **The brief, today.** The brief is free text and is injected in full. A wrapper writes the source and the deliverable there. This needs no new mechanism.
@@ -83,7 +88,7 @@ This rule is the same for every backend. Only the last step differs: a desktop a
 
 ## Not built, on purpose
 
-- **A framework of sources and deliverables.** One concrete wrapper comes first. Shared parts are extracted when a second one exists.
+- **A framework of sources and deliverables.** Two wrappers exist, and each writes its own intake. What they share is wording: the check of the checkout, the rule for text that other people wrote, the commands of the delivery. It is kept in step by hand until that is seen to fail.
 - **A status board.** The files already give it: the list of worktrees, and the first line of each `STATE.md`.
 - **A plugin registry.** Extensions are files in `.task/`.
 - **Several tasks in one checkout.** A worktree per task does this.
