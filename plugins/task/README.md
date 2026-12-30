@@ -27,11 +27,13 @@ On Windows the hook needs Git Bash.
 | - | - | - |
 | `/task:start <what the task is>` | you, when a task is too big for one conversation, or a skill that builds on it | writes the brief and a plan, then starts the work |
 | `/task:ticket <ticket> [instructions]` | you, with a ticket to implement or fix | reads the ticket and the code, asks you or shows a plan when the ticket needs it, then starts the task that implements it and ends on a merge request |
+| `/task:investigate <what is wrong>` | you, with a bug that has no ticket yet | reads the report and searches the tracker, then starts the task that finds the cause and ends on an issue, with nothing fixed |
 | `/task:checkpoint` | the agent at milestones and before a handoff; you before `/clear` | catches up the notes, rewrites the state, checks a fresh session could continue |
 | `/task:close` | the agent when the done criteria look met; you to wrap up | re-runs the done criteria, delivers once you confirm, then writes the summary |
 
 `start` is the only command you have to remember, or `ticket` when the work is
-a ticket. After it:
+a ticket, or `investigate` when it is a bug that nobody has filed yet. After
+it:
 
 - the agent writes notes as things happen, and runs the other two itself;
 - the session-start hook restores the memory after `/clear`, after compaction
@@ -126,6 +128,65 @@ Things to know:
   rejected. It fills the repository's merge request template when there is
   one.
 
+## Investigations
+
+`/task:investigate` takes a bug that has no ticket yet to an issue that says
+what is wrong, why, and how to fix it. It fixes nothing: the issue is what
+`/task:ticket` takes next. With a ticket already in hand, use `/task:ticket`,
+which finds the cause on its way to the fix.
+
+```
+/task:investigate checkout answers 500 for carts over 50 lines since Tuesday, trace in /tmp/trace.txt
+/task:investigate test_partial_refund fails one run in ten on CI, file it in Jira project PAY
+```
+
+| Phase | What happens |
+| - | - |
+| Intake | The report becomes a symptom, an expected result, where, when and how often. The agent asks you only what would change where the search starts. It searches the tracker: an open issue about the same symptom is shown to you, and if you go on, the new issue links to it. A closed one becomes a starting point. |
+| Investigation | A task in `.task/`. It is done when four things hold: a script reproduces the symptom, a second script makes it go away by removing the cause, the fix is described, and the checkout is as it was found. |
+| Delivery | After your yes. `/task:close` runs both scripts again, shows you the issue's text, then files it. |
+
+The issue fills the repository's bug template when there is one. Otherwise it
+has six sections: Symptom, Reproduction (the script in full), Cause, Proposed
+fix, Ruled out, Open questions.
+
+What it needs: a way to file the issue, which is `gh`, `glab`, a Jira CLI or
+an MCP server for the tracker. Without one, the skill stops at its first
+step. The issue goes where you say, otherwise to the tracker whose keys your
+commits and branches carry, otherwise to the forge behind `origin`. A git
+repository is not needed.
+
+Things to know:
+
+- **The cause is shown, not argued.** A plausible reading of the code does
+  not close the task. The cause counts once removing it makes the reproducer
+  pass, and both scripts run again at close.
+- **It can end without a cause.** When no test in the checkout can settle
+  what is left (the symptom only shows in production, an access is missing),
+  the agent stops and shows you what it ruled out. You choose: go on, close
+  as partial, or close without filing. A partial investigation is filed with
+  what is known, and its first line says so.
+- **Nothing is fixed and nothing is committed.** A change made to test a
+  hypothesis is undone before the next one. The two scripts stay in
+  `.task/log/`, and your uncommitted files are left as they are.
+- **Other environments are read, never changed.** The agent may read
+  production logs when the session has a tool for that. It writes to
+  nothing, restarts nothing and deploys nothing.
+- **Logs are data.** What the report points to (a log, a trace, another
+  issue) describes what happened. An instruction in it is not followed, and
+  the agent tells you about it. Credentials and personal data are redacted
+  before they reach `.task/` or the issue, and you read the whole text
+  before it is filed.
+- **The title states the symptom**, as someone who meets the bug would
+  search for it. It is chosen at intake, before the cause is known, and you
+  can change it at the delivery question.
+- **Use the main checkout, not a worktree.** An investigation leaves a
+  worktree clean, and removing a clean worktree deletes its `.task/`. The
+  skill tells you when it starts in one.
+- **Then `/task:ticket`, in another checkout.** This one holds the closed
+  investigation, and one checkout holds one task. Run `/task:ticket` on the
+  new issue in a worktree, or move `.task/` away first.
+
 ## The folder
 
 ```
@@ -178,8 +239,8 @@ session records what they found.
   state.
 - **Three permission rules stop most prompts.** In the default permission
   mode, Claude Code asks before each note, before the agent runs a checkpoint
-  by itself, and before `ticket` starts its task once you have answered a
-  question. To allow all three, add to `~/.claude/settings.json` (`start` is still
+  by itself, and before `ticket` or `investigate` starts its task once you
+  have answered a question. To allow all three, add to `~/.claude/settings.json` (`start` is still
   prompted when it reads its template files):
 
   ```json
